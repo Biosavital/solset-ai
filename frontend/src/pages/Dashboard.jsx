@@ -201,14 +201,15 @@ export default function Dashboard() {
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
           <h1 className="text-xl font-bold text-slate-900">Solset AI</h1>
           <div className="flex items-center gap-4">
-            {user && (
-              <div className="text-sm text-slate-600 text-left">
-                <div dir="ltr">{user.full_name || user.email}</div>
-                {user.tenant_name && (
-                  <div className="text-xs text-slate-400">{user.tenant_name}</div>
-                )}
-              </div>
-            )}
+            
+{user && (
+  <Link to="/profile" className="text-sm text-slate-600 text-left hover:text-blue-600">
+    <div dir="ltr">{user.full_name || user.email}</div>
+    {user.tenant_name && (
+      <div className="text-xs text-slate-400">{user.tenant_name}</div>
+    )}
+  </Link>
+)}
             <Link
               to="/team"
               className="text-sm bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg"

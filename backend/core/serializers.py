@@ -105,3 +105,19 @@ class InvitationSerializer(serializers.ModelSerializer):
         if obj.expires_at and obj.expires_at < timezone.now():
             return 'expired'
         return 'pending'
+
+class ProfileUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['full_name', 'phone']
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True, min_length=8)
+
+    def validate_current_password(self, value):
+        user = self.context['request'].user
+        if not user.check_password(value):
+            raise serializers.ValidationError('رمز فعلی نادرست است.')
+        return value

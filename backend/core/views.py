@@ -1,3 +1,4 @@
+from core.models import User, Invitation
 from datetime import timedelta
 from django.utils import timezone
 from django.db.models import Q
@@ -10,9 +11,13 @@ from rest_framework import status, generics
 from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from core.models import User, Invitation
-from core.serializers import UserSerializer, RegisterSerializer, InvitationSerializer
-
+from core.serializers import (
+    UserSerializer,
+    RegisterSerializer,
+    InvitationSerializer,
+    ProfileUpdateSerializer,
+    ChangePasswordSerializer,
+)
 
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
@@ -128,4 +133,38 @@ class InvitationLookupView(APIView):
             'email': inv.email,
             'tenant_name': inv.tenant.name,
             'expires_at': inv.expires_at,
+        })
+
+class ProfileView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(UserSerializer(request.user).data)
+
+    def patch(self, request):
+        serializer = ProfileUpdateSerializer(
+            request.user, data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(UserSerializer(request.user).data)
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(
+            data=request.data, context={'request': request}
+        )
+        serializer.is_valid(raise_exception=True)
+        user = request.user
+        user.set_password(serializer.validated_data['new_password'])
+        user.save()
+
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            'detail': 'رمز عبور با موفقیت تغییر کرد.',
+            'access': str(refresh.access_token),
+            'refresh': str(refresh),
         })

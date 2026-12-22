@@ -5,6 +5,7 @@ import Join from './pages/Join'
 import Dashboard from './pages/Dashboard'
 import LeadDetail from './pages/LeadDetail'
 import Team from './pages/Team'
+import Profile from './pages/Profile'
 
 function RequireAuth({ children }) {
   const token = localStorage.getItem('access')
@@ -42,6 +43,14 @@ export default function App() {
           element={
             <RequireAuth>
               <Team />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <RequireAuth>
+              <Profile />
             </RequireAuth>
           }
         />
