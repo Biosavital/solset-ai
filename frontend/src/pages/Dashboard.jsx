@@ -1,0 +1,567 @@
+import { useEffect, useState, useMemo } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
+import api from '../api/client'
+import { StatusBarChart, Last7DaysChart, ConversionRate } from '../components/Charts'
+
+const STATUS_LABELS = {
+  new: 'جدید',
+  contacted: 'تماس گرفته',
+  qualified: 'واجد شرایط',
+  lost: 'از دست رفته',
+}
+
+const STATUS_COLORS = {
+  new: 'bg-blue-100 text-blue-700',
+  contacted: 'bg-yellow-100 text-yellow-700',
+  qualified: 'bg-green-100 text-green-700',
+  lost: 'bg-red-100 text-red-700',
+}
+
+const EMPTY_FORM = {
+  title: '',
+  contact_name: '',
+  phone: '',
+  source: '',
+  status: 'new',
+  notes: '',
+}
+
+export default function Dashboard() {
+  const [user, setUser] = useState(null)
+  const [leads, setLeads] = useState([])
+  const [tasks, setTasks] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+
+  const [showModal, setShowModal] = useState(false)
+  const [editingId, setEditingId] = useState(null)
+  const [form, setForm] = useState(EMPTY_FORM)
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState('')
+
+  const navigate = useNavigate()
+
+  async function loadLeads() {
+    const leadsRes = await api.get('/crm/leads/')
+    const data = Array.isArray(leadsRes.data)
+      ? leadsRes.data
+      : leadsRes.data.results || []
+    setLeads(data)
+  }
+
+  async function loadTasks() {
+    const res = await api.get('/crm/activities/?is_done=false')
+    const data = Array.isArray(res.data) ? res.data : res.data.results || []
+    setTasks(data)
+  }
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const [meRes] = await Promise.all([
+          api.get('/me/'),
+          loadLeads(),
+          loadTasks(),
+        ])
+        setUser(meRes.data)
+      } catch (err) {
+        setError('خطا در دریافت اطلاعات')
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
+  }, [])
+
+  function logout() {
+    localStorage.removeItem('access')
+    localStorage.removeItem('refresh')
+    navigate('/login')
+  }
+
+  function openCreateModal() {
+    setEditingId(null)
+    setForm(EMPTY_FORM)
+    setFormError('')
+    setShowModal(true)
+  }
+
+  function openEditModal(lead) {
+    setEditingId(lead.id)
+    setForm({
+      title: lead.title || '',
+      contact_name: lead.contact_name || '',
+      phone: lead.phone || '',
+      source: lead.source || '',
+      status: lead.status || 'new',
+      notes: lead.notes || '',
+    })
+    setFormError('')
+    setShowModal(true)
+  }
+
+  function closeModal() {
+    if (saving) return
+    setShowModal(false)
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setFormError('')
+    setSaving(true)
+    try {
+      if (editingId) {
+        await api.patch(`/crm/leads/${editingId}/`, form)
+      } else {
+        await api.post('/crm/leads/', form)
+      }
+      await loadLeads()
+      setShowModal(false)
+      setForm(EMPTY_FORM)
+      setEditingId(null)
+    } catch (err) {
+      if (err.response?.data) {
+        const firstKey = Object.keys(err.response.data)[0]
+        const msg = err.response.data[firstKey]
+        setFormError(Array.isArray(msg) ? msg[0] : String(msg))
+      } else {
+        setFormError('خطا در ذخیره سرنخ')
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleDelete(id) {
+    if (!window.confirm('این سرنخ حذف شود؟')) return
+    try {
+      await api.delete(`/crm/leads/${id}/`)
+      await loadLeads()
+    } catch (err) {
+      alert('خطا در حذف سرنخ')
+    }
+  }
+
+  async function completeTask(taskId) {
+    try {
+      await api.patch(`/crm/activities/${taskId}/`, { is_done: true })
+      await loadTasks()
+    } catch (err) {
+      alert('خطا در بستن پیگیری')
+    }
+  }
+
+  const stats = useMemo(() => {
+    const base = { all: leads.length, new: 0, contacted: 0, qualified: 0, lost: 0 }
+    for (const l of leads) {
+      if (base[l.status] !== undefined) base[l.status] += 1
+    }
+    return base
+  }, [leads])
+
+  const filteredLeads = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return leads.filter((l) => {
+      const matchesStatus = statusFilter === 'all' || l.status === statusFilter
+      const matchesSearch =
+        !q ||
+        (l.title || '').toLowerCase().includes(q) ||
+        (l.contact_name || '').toLowerCase().includes(q) ||
+        (l.phone || '').toLowerCase().includes(q) ||
+        (l.source || '').toLowerCase().includes(q)
+      return matchesStatus && matchesSearch
+    })
+  }, [leads, search, statusFilter])
+
+  const sortedTasks = useMemo(() => {
+    return [...tasks].sort((a, b) => {
+      if (a.due_date && b.due_date) {
+        return new Date(a.due_date) - new Date(b.due_date)
+      }
+      if (a.due_date) return -1
+      if (b.due_date) return 1
+      return new Date(b.created_at) - new Date(a.created_at)
+    })
+  }, [tasks])
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
+        در حال بارگذاری...
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-100" dir="rtl">
+      <header className="bg-white shadow-sm">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+          <h1 className="text-xl font-bold text-slate-900">Solset AI</h1>
+          <div className="flex items-center gap-4">
+            {user && (
+              <div className="text-sm text-slate-600 text-left">
+                <div dir="ltr">{user.full_name || user.email}</div>
+                {user.tenant_name && (
+                  <div className="text-xs text-slate-400">{user.tenant_name}</div>
+                )}
+              </div>
+            )}
+            <Link
+              to="/team"
+              className="text-sm bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg"
+            >
+              تیم
+            </Link>
+            <button
+              onClick={logout}
+              className="text-sm bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg"
+            >
+              خروج
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-4">
+            {error}
+          </div>
+        )}
+
+        {/* KPI Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <div className="bg-white rounded-xl shadow-sm p-4">
+            <div className="text-xs text-slate-500 mb-1">کل سرنخ‌ها</div>
+            <div className="text-2xl font-bold text-slate-900">{stats.all}</div>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm p-4">
+            <div className="text-xs text-slate-500 mb-1">جدید</div>
+            <div className="text-2xl font-bold text-blue-600">{stats.new}</div>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm p-4">
+            <div className="text-xs text-slate-500 mb-1">تماس گرفته</div>
+            <div className="text-2xl font-bold text-yellow-600">{stats.contacted}</div>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm p-4">
+            <div className="text-xs text-slate-500 mb-1">واجد شرایط</div>
+            <div className="text-2xl font-bold text-green-600">{stats.qualified}</div>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm p-4">
+            <div className="text-xs text-slate-500 mb-1">از دست رفته</div>
+            <div className="text-2xl font-bold text-red-600">{stats.lost}</div>
+          </div>
+        </div>
+        {/* Charts */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <StatusBarChart leads={leads} />
+          <Last7DaysChart leads={leads} />
+          <ConversionRate leads={leads} />
+        </div>
+
+        {/* Open Follow-ups widget */}
+        {sortedTasks.length > 0 && (
+          <div className="bg-white rounded-xl shadow-sm p-6">
+            <h2 className="text-lg font-semibold text-slate-900 mb-4">
+              🔔 پیگیری‌های باز ({sortedTasks.length})
+            </h2>
+            <div className="space-y-2">
+              {sortedTasks.slice(0, 5).map((task) => {
+                const isOverdue =
+                  task.due_date && new Date(task.due_date) < new Date()
+                return (
+                  <div
+                    key={task.id}
+                    className={`flex items-center justify-between gap-3 p-3 border rounded-lg ${
+                      isOverdue
+                        ? 'border-red-300 bg-red-50/50'
+                        : 'border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Link
+                          to={`/leads/${task.lead}`}
+                          className="font-medium text-blue-600 hover:underline text-sm"
+                        >
+                          {task.lead_title}
+                        </Link>
+                        {isOverdue && (
+                          <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
+                            عقب‌افتاده
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-slate-600 mt-1 truncate">
+                        {task.description}
+                      </div>
+                      {task.due_date && (
+                        <div
+                          className={`text-xs mt-1 ${
+                            isOverdue ? 'text-red-600 font-medium' : 'text-slate-500'
+                          }`}
+                        >
+                          سررسید: {new Date(task.due_date).toLocaleString('fa-IR')}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => completeTask(task.id)}
+                      className="text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg shrink-0"
+                    >
+                      انجام شد
+                    </button>
+                  </div>
+                )
+              })}
+              {sortedTasks.length > 5 && (
+                <div className="text-xs text-slate-500 text-center pt-2">
+                  و {sortedTasks.length - 5} پیگیری دیگر...
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Leads table card */}
+        <div className="bg-white rounded-xl shadow-sm p-6">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+            <h2 className="text-lg font-semibold text-slate-900">
+              سرنخ‌ها ({filteredLeads.length} از {leads.length})
+            </h2>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="جستجو در عنوان، نام، موبایل..."
+                className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-56"
+              />
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="all">همه وضعیت‌ها</option>
+                <option value="new">جدید</option>
+                <option value="contacted">تماس گرفته</option>
+                <option value="qualified">واجد شرایط</option>
+                <option value="lost">از دست رفته</option>
+              </select>
+              <button
+                onClick={openCreateModal}
+                className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+              >
+                + افزودن سرنخ
+              </button>
+            </div>
+          </div>
+
+          {filteredLeads.length === 0 ? (
+            <p className="text-slate-500 text-center py-8">
+              {leads.length === 0
+                ? 'هنوز سرنخی ثبت نشده است.'
+                : 'سرنخی با این فیلتر/جستجو پیدا نشد.'}
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500">
+                    <th className="text-right py-2 px-2">عنوان</th>
+                    <th className="text-right py-2 px-2">نام تماس</th>
+                    <th className="text-right py-2 px-2">موبایل</th>
+                    <th className="text-right py-2 px-2">منبع</th>
+                    <th className="text-right py-2 px-2">وضعیت</th>
+                    <th className="text-right py-2 px-2">عملیات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredLeads.map((lead) => (
+                    <tr
+                      key={lead.id}
+                      className="border-b border-slate-100 hover:bg-slate-50"
+                    >
+                      <td className="py-2 px-2 font-medium">
+                        <Link
+                          to={`/leads/${lead.id}`}
+                          className="text-blue-600 hover:underline"
+                        >
+                          {lead.title}
+                        </Link>
+                      </td>
+                      <td className="py-2 px-2">{lead.contact_name}</td>
+                      <td className="py-2 px-2" dir="ltr">
+                        {lead.phone}
+                      </td>
+                      <td className="py-2 px-2">{lead.source || '—'}</td>
+                      <td className="py-2 px-2">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded-full text-xs ${
+                            STATUS_COLORS[lead.status] ||
+                            'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {STATUS_LABELS[lead.status] || lead.status}
+                        </span>
+                      </td>
+                      <td className="py-2 px-2 whitespace-nowrap">
+                        <button
+                          onClick={() => openEditModal(lead)}
+                          className="text-blue-600 hover:text-blue-800 text-xs ml-3"
+                        >
+                          ویرایش
+                        </button>
+                        <button
+                          onClick={() => handleDelete(lead.id)}
+                          className="text-red-600 hover:text-red-800 text-xs"
+                        >
+                          حذف
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {showModal && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+          onClick={closeModal}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-bold text-slate-900 mb-4">
+              {editingId ? 'ویرایش سرنخ' : 'افزودن سرنخ جدید'}
+            </h3>
+
+            <form onSubmit={handleSubmit} className="space-y-3">
+              <div>
+                <label className="block text-sm text-slate-700 mb-1">
+                  عنوان *
+                </label>
+                <input
+                  type="text"
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm text-slate-700 mb-1">
+                    نام تماس *
+                  </label>
+                  <input
+                    type="text"
+                    value={form.contact_name}
+                    onChange={(e) =>
+                      setForm({ ...form, contact_name: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm text-slate-700 mb-1">
+                    موبایل *
+                  </label>
+                  <input
+                    type="text"
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    dir="ltr"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm text-slate-700 mb-1">
+                    منبع
+                  </label>
+                  <input
+                    type="text"
+                    value={form.source}
+                    onChange={(e) =>
+                      setForm({ ...form, source: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="مثلاً اینستاگرام"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm text-slate-700 mb-1">
+                    وضعیت
+                  </label>
+                  <select
+                    value={form.status}
+                    onChange={(e) =>
+                      setForm({ ...form, status: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                  >
+                    <option value="new">جدید</option>
+                    <option value="contacted">تماس گرفته</option>
+                    <option value="qualified">واجد شرایط</option>
+                    <option value="lost">از دست رفته</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm text-slate-700 mb-1">
+                  یادداشت
+                </label>
+                <textarea
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  rows={3}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {formError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg p-3">
+                  {formError}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  disabled={saving}
+                  className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm"
+                >
+                  انصراف
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white text-sm font-medium"
+                >
+                  {saving ? 'در حال ذخیره...' : editingId ? 'ذخیره تغییرات' : 'ذخیره'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

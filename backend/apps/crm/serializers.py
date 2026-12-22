@@ -1,0 +1,39 @@
+from rest_framework import serializers
+from apps.crm.models import Lead, Activity
+
+
+class LeadSerializer(serializers.ModelSerializer):
+    tenant_name = serializers.CharField(source='tenant.name', read_only=True, allow_null=True)
+
+    class Meta:
+        model = Lead
+        fields = [
+            'id', 'title', 'contact_name', 'phone',
+            'source', 'status', 'notes', 'owner',
+            'tenant', 'tenant_name',
+            'created_at', 'updated_at',
+        ]
+        read_only_fields = ['id', 'owner', 'tenant', 'created_at', 'updated_at']
+
+
+class ActivitySerializer(serializers.ModelSerializer):
+    created_by_name = serializers.SerializerMethodField()
+    activity_type_display = serializers.CharField(
+        source='get_activity_type_display', read_only=True
+    )
+    lead_title = serializers.CharField(source='lead.title', read_only=True)
+
+    class Meta:
+        model = Activity
+        fields = [
+            'id', 'lead', 'lead_title',
+            'activity_type', 'activity_type_display',
+            'description', 'due_date', 'is_done',
+            'created_by', 'created_by_name', 'created_at',
+        ]
+        read_only_fields = ['id', 'lead', 'created_by', 'created_at']
+
+    def get_created_by_name(self, obj):
+        if obj.created_by:
+            return obj.created_by.full_name or obj.created_by.email
+        return 'نامشخص'
