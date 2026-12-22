@@ -14,7 +14,8 @@ CSRF_TRUSTED_ORIGINS = config(
     default='http://localhost,http://127.0.0.1',
     cast=Csv(),
 )
-
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# به پروکسی Render بگو که هدر X-Forwarded-Proto را برای تشخیص HTTPS بررسی کند
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
