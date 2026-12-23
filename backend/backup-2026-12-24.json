@@ -1,0 +1,233 @@
+[
+{
+  "model": "core.tenant",
+  "pk": 1,
+  "fields": {
+    "name": "کرمان موتور",
+    "primary_color": "#7F1734",
+    "logo_url": "",
+    "tagline": "",
+    "created_at": "2026-12-23T08:46:13.268Z"
+  }
+},
+{
+  "model": "core.user",
+  "pk": 1,
+  "fields": {
+    "password": "pbkdf2_sha256$720000$Iv2qpkEL9nOHzbjTFbQ8gB$Mwdz+2pic1S7UeLd+4IUFP/qjF4QBXltq//yMswbB2E=",
+    "last_login": "2026-12-22T23:00:42.852Z",
+    "is_superuser": true,
+    "username": "admin",
+    "first_name": "",
+    "last_name": "",
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2026-12-22T22:20:57.921Z",
+    "email": "admin@solset.local",
+    "phone": "",
+    "full_name": "",
+    "tenant": null,
+    "dashboard_widgets": {},
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "core.user",
+  "pk": 2,
+  "fields": {
+    "password": "pbkdf2_sha256$720000$Zm7LivF88MjugxY0aESVTN$bOeVnI7avd4+QmKcrNY7+MubfD98zp4zPP8Qh8ZUd/g=",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "Alireza_de17c6",
+    "first_name": "",
+    "last_name": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-23T08:46:13.273Z",
+    "email": "Alireza@solset.local",
+    "phone": "",
+    "full_name": "Ali rqezq",
+    "tenant": 1,
+    "dashboard_widgets": {},
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "crm.lead",
+  "pk": 1,
+  "fields": {
+    "tenant": null,
+    "title": "نیروگاه 1 مگاواتی",
+    "contact_name": "علی قربانی",
+    "phone": "09123454343",
+    "source": "اینستاگرام",
+    "status": "new",
+    "notes": "نیروگاه دشت عباس",
+    "owner": 1,
+    "created_at": "2026-12-22T23:12:33.879Z",
+    "updated_at": "2026-12-22T23:12:33.879Z"
+  }
+},
+{
+  "model": "crm.lead",
+  "pk": 2,
+  "fields": {
+    "tenant": null,
+    "title": "ساختگاه 5 کیلو واتی",
+    "contact_name": "مجید عارف",
+    "phone": "09123355454",
+    "source": "وب",
+    "status": "contacted",
+    "notes": "تماس گرفت و وقت جلسه را تنظیم کردیم",
+    "owner": 1,
+    "created_at": "2026-12-22T23:13:32.412Z",
+    "updated_at": "2026-12-22T23:13:32.412Z"
+  }
+},
+{
+  "model": "crm.lead",
+  "pk": 3,
+  "fields": {
+    "tenant": null,
+    "title": "ساختگاه 3 کیلوواتی",
+    "contact_name": "ایرج میرزا",
+    "phone": "09345454611",
+    "source": "معرف",
+    "status": "qualified",
+    "notes": "با شعر و سرود گفت که فرداد قرارداد را امضا میکنه",
+    "owner": 1,
+    "created_at": "2026-12-22T23:14:49.546Z",
+    "updated_at": "2026-12-22T23:14:49.546Z"
+  }
+},
+{
+  "model": "crm.lead",
+  "pk": 4,
+  "fields": {
+    "tenant": null,
+    "title": "ساختگاه 500 کیلوواتی امدادخودرو",
+    "contact_name": "ابراهیم کاملی",
+    "phone": "09112113435",
+    "source": "تماس",
+    "status": "lost",
+    "notes": "امکان پذیر نبود",
+    "owner": 1,
+    "created_at": "2026-12-22T23:15:41.146Z",
+    "updated_at": "2026-12-22T23:15:41.146Z"
+  }
+},
+{
+  "model": "crm.lead",
+  "pk": 5,
+  "fields": {
+    "tenant": null,
+    "title": "ساختگاه 300 کیلوواتی",
+    "contact_name": "سعید رمضانی",
+    "phone": "09121226783",
+    "source": "اینستا",
+    "status": "new",
+    "notes": "شرایطش خوبه",
+    "owner": 1,
+    "created_at": "2026-12-22T23:16:45.277Z",
+    "updated_at": "2026-12-22T23:16:45.277Z"
+  }
+},
+{
+  "model": "crm.lead",
+  "pk": 6,
+  "fields": {
+    "tenant": null,
+    "title": "ساختگاه 300 کیلوواتی طالقان",
+    "contact_name": "صمد حریری",
+    "phone": "09145678945",
+    "source": "اینستا",
+    "status": "qualified",
+    "notes": "تمام",
+    "owner": 1,
+    "created_at": "2026-12-23T07:05:02.970Z",
+    "updated_at": "2026-12-23T07:05:02.970Z"
+  }
+},
+{
+  "model": "crm.lead",
+  "pk": 7,
+  "fields": {
+    "tenant": null,
+    "title": "ساختگاه 200 کیلواتی",
+    "contact_name": "محمد رضایی",
+    "phone": "09132456787",
+    "source": "تماس مستقیم",
+    "status": "new",
+    "notes": "جهت بررسی بیشتر",
+    "owner": 1,
+    "created_at": "2026-12-23T08:16:14.907Z",
+    "updated_at": "2026-12-23T08:16:14.907Z"
+  }
+},
+{
+  "model": "crm.lead",
+  "pk": 8,
+  "fields": {
+    "tenant": null,
+    "title": "ساختگاه اباده 100 کیلووات",
+    "contact_name": "مهراب کمالی",
+    "phone": "09157654545",
+    "source": "وب",
+    "status": "contacted",
+    "notes": "",
+    "owner": 1,
+    "created_at": "2026-12-23T08:20:35.435Z",
+    "updated_at": "2026-12-23T08:20:35.435Z"
+  }
+},
+{
+  "model": "crm.lead",
+  "pk": 9,
+  "fields": {
+    "tenant": null,
+    "title": "sola 10 kw shiraz",
+    "contact_name": "saeed mohsene",
+    "phone": "09124445678",
+    "source": "web",
+    "status": "qualified",
+    "notes": "kdsj sdjkfs",
+    "owner": 1,
+    "created_at": "2026-12-23T08:28:50.041Z",
+    "updated_at": "2026-12-23T08:28:50.041Z"
+  }
+},
+{
+  "model": "crm.lead",
+  "pk": 10,
+  "fields": {
+    "tenant": null,
+    "title": "solar power plant 1 mw razi",
+    "contact_name": "majid kameli",
+    "phone": "09123456777",
+    "source": "web",
+    "status": "lost",
+    "notes": "lost",
+    "owner": 1,
+    "created_at": "2026-12-23T08:30:45.958Z",
+    "updated_at": "2026-12-23T08:30:45.958Z"
+  }
+},
+{
+  "model": "crm.lead",
+  "pk": 11,
+  "fields": {
+    "tenant": null,
+    "title": "dsp 10mw",
+    "contact_name": "naeeni",
+    "phone": "0965435677",
+    "source": "web",
+    "status": "new",
+    "notes": "nbn",
+    "owner": 1,
+    "created_at": "2026-12-23T08:34:28.293Z",
+    "updated_at": "2026-12-23T08:34:28.293Z"
+  }
+}
+]
