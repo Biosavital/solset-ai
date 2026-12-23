@@ -1,5 +1,8 @@
 from django.db import models
 from django.conf import settings
+import secrets
+
+CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 
 class Lead(models.Model):
@@ -15,6 +18,10 @@ class Lead(models.Model):
         null=True, blank=True,
         related_name='leads',
         verbose_name='فضای کاری',
+    )
+    code = models.CharField(
+        max_length=40, blank=True, default='', db_index=True,
+        verbose_name='کد سرنخ',
     )
     title = models.CharField(max_length=200, verbose_name='عنوان')
     contact_name = models.CharField(max_length=200, verbose_name='نام تماس')
@@ -54,6 +61,22 @@ class Lead(models.Model):
 
     def __str__(self):
         return f"{self.title} - {self.contact_name}"
+
+    def save(self, *args, **kwargs):
+        if not self.code:
+            tenant_code = 'BRD'
+            if self.tenant_id:
+                from core.models import Tenant
+                tc = Tenant.objects.filter(pk=self.tenant_id).values_list('code', flat=True).first()
+                if tc:
+                    tenant_code = tc
+            for _ in range(10):
+                suffix = ''.join(secrets.choice(CODE_ALPHABET) for _ in range(8))
+                new_code = f"{tenant_code}-LD-{suffix}"
+                if not Lead.objects.filter(code=new_code).exists():
+                    self.code = new_code
+                    break
+        super().save(*args, **kwargs)
 
 
 class Activity(models.Model):

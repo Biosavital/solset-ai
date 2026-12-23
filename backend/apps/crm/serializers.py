@@ -13,7 +13,7 @@ class LeadSerializer(serializers.ModelSerializer):
     class Meta:
         model = Lead
         fields = [
-            'id', 'title', 'contact_name', 'phone',
+            'id', 'code', 'title', 'contact_name', 'phone',
             'source', 'status', 'notes', 'owner',
             'tenant', 'tenant_name',
             'client', 'client_name',
@@ -22,7 +22,7 @@ class LeadSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at',
         ]
         read_only_fields = [
-            'id', 'owner', 'tenant', 'created_at', 'updated_at',
+            'id', 'code', 'owner', 'tenant', 'created_at', 'updated_at',
         ]
 
 
@@ -48,3 +48,32 @@ class ActivitySerializer(serializers.ModelSerializer):
         if obj.created_by:
             return obj.created_by.full_name or obj.created_by.email
         return 'نامشخص'
+
+
+# ===== Portal serializers (برای کارفرما) =====
+
+
+class PortalLeadSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Lead
+        fields = [
+            'id', 'code', 'title',
+            'contract_number', 'progress_percent',
+            'start_date', 'end_date',
+            'status', 'created_at', 'updated_at',
+        ]
+        read_only_fields = fields
+
+
+class PortalActivitySerializer(serializers.ModelSerializer):
+    activity_type_display = serializers.CharField(
+        source='get_activity_type_display', read_only=True
+    )
+
+    class Meta:
+        model = Activity
+        fields = [
+            'id', 'activity_type', 'activity_type_display',
+            'description', 'due_date', 'is_done', 'created_at',
+        ]
+        read_only_fields = fields

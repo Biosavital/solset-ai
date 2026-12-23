@@ -12,6 +12,10 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from core.models import User, Tenant, Invitation, CurrencyRate, Role, Client, AuditLog
+
+from apps.crm.models import Lead, Activity
+from apps.crm.serializers import PortalLeadSerializer, PortalActivitySerializer
+
 from core.audit import log_audit
 from core.client_auth import create_client_tokens, IsClient
 from core.serializers import (
@@ -538,3 +542,38 @@ class UserTokenObtainPairView(TokenObtainPairView):
                 except User.DoesNotExist:
                     pass
         return response
+
+class PortalLeadsView(generics.ListAPIView):
+    """لیست پروژه‌های کارفرمای فعلی"""
+    serializer_class = PortalLeadSerializer
+    permission_classes = [IsClient]
+
+    def get_queryset(self):
+        client = self.request._client
+        return Lead.objects.filter(client=client).order_by('-created_at')
+
+
+class PortalLeadDetailView(generics.RetrieveAPIView):
+    """جزئیات یک پروژه — با کد یکتا"""
+    serializer_class = PortalLeadSerializer
+    permission_classes = [IsClient]
+    lookup_field = 'code'
+
+    def get_queryset(self):
+        client = self.request._client
+        return Lead.objects.filter(client=client)
+
+
+class PortalLeadActivitiesView(generics.ListAPIView):
+    """فعالیت‌های قابل‌مشاهده برای کارفرما در یک پروژه"""
+    serializer_class = PortalActivitySerializer
+    permission_classes = [IsClient]
+
+    def get_queryset(self):
+        client = self.request._client
+        code = self.kwargs['code']
+        return Activity.objects.filter(
+            lead__code=code,
+            lead__client=client,
+            is_visible_to_client=True,
+        ).order_by('-created_at')

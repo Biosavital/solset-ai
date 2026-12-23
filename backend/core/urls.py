@@ -15,6 +15,9 @@ from core.views import (
     RoleViewSet,
     ClientTokenObtainView,
     PortalMeView,
+    PortalLeadsView,
+    PortalLeadDetailView,
+    PortalLeadActivitiesView,
     ClientViewSet,
     ClientSetupVerifyView,
     ClientSetupView,
@@ -43,7 +46,12 @@ urlpatterns = [
     path('client/token/', ClientTokenObtainView.as_view(), name='client-token'),
     path('client/setup/verify/', ClientSetupVerifyView.as_view(), name='client-setup-verify'),
     path('client/setup/', ClientSetupView.as_view(), name='client-setup'),
+
+    # Portal (کارفرما — فقط پروژه‌های خودش)
     path('portal/me/', PortalMeView.as_view(), name='portal-me'),
+    path('portal/leads/', PortalLeadsView.as_view(), name='portal-leads'),
+    path('portal/leads/<str:code>/', PortalLeadDetailView.as_view(), name='portal-lead-detail'),
+    path('portal/leads/<str:code>/activities/', PortalLeadActivitiesView.as_view(), name='portal-lead-activities'),
 
     path('', include(router.urls)),
 ]
