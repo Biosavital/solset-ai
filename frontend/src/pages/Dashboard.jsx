@@ -29,12 +29,17 @@ const EMPTY_FORM = {
 export default function Dashboard() {
   const [user, setUser] = useState(null)
   const [leads, setLeads] = useState([])
+  const [allLeads, setAllLeads] = useState([])
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [page, setPage] = useState(1)
+  const [totalCount, setTotalCount] = useState(0)
+  const [ordering, setOrdering] = useState('-created_at')
+  const [pageSize] = useState(20)
 
   const [showModal, setShowModal] = useState(false)
   const [editingId, setEditingId] = useState(null)
@@ -45,11 +50,31 @@ export default function Dashboard() {
   const navigate = useNavigate()
 
   async function loadLeads() {
-    const leadsRes = await api.get('/crm/leads/')
-    const data = Array.isArray(leadsRes.data)
-      ? leadsRes.data
-      : leadsRes.data.results || []
-    setLeads(data)
+    const params = new URLSearchParams()
+    params.set('page', String(page))
+    if (statusFilter !== 'all') params.set('status', statusFilter)
+    if (search.trim()) params.set('search', search.trim())
+    params.set('ordering', ordering)
+
+    const leadsRes = await api.get(`/crm/leads/?${params.toString()}`)
+
+    if (Array.isArray(leadsRes.data)) {
+      setLeads(leadsRes.data)
+      setTotalCount(leadsRes.data.length)
+    } else {
+      setLeads(leadsRes.data.results || [])
+      setTotalCount(leadsRes.data.count || 0)
+    }
+  }
+
+  async function loadAllLeads() {
+    try {
+      const res = await api.get('/crm/leads/?all=true')
+      const data = Array.isArray(res.data) ? res.data : res.data.results || []
+      setAllLeads(data)
+    } catch (err) {
+      // ignore
+    }
   }
 
   async function loadTasks() {
@@ -58,13 +83,19 @@ export default function Dashboard() {
     setTasks(data)
   }
 
+  function logout() {
+    localStorage.removeItem('access')
+    localStorage.removeItem('refresh')
+    navigate('/login')
+  }
+
   useEffect(() => {
     async function load() {
       try {
         const [meRes] = await Promise.all([
           api.get('/me/'),
-          loadLeads(),
           loadTasks(),
+          loadAllLeads(),
         ])
         setUser(meRes.data)
       } catch (err) {
@@ -74,13 +105,13 @@ export default function Dashboard() {
       }
     }
     load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  function logout() {
-    localStorage.removeItem('access')
-    localStorage.removeItem('refresh')
-    navigate('/login')
-  }
+  useEffect(() => {
+    loadLeads()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, statusFilter, search, ordering])
 
   function openCreateModal() {
     setEditingId(null)
@@ -119,6 +150,7 @@ export default function Dashboard() {
         await api.post('/crm/leads/', form)
       }
       await loadLeads()
+      await loadAllLeads()
       setShowModal(false)
       setForm(EMPTY_FORM)
       setEditingId(null)
@@ -140,9 +172,21 @@ export default function Dashboard() {
     try {
       await api.delete(`/crm/leads/${id}/`)
       await loadLeads()
+      await loadAllLeads()
     } catch (err) {
       alert('خطا در حذف سرنخ')
     }
+  }
+
+  function handleSort(field) {
+    if (ordering === field) {
+      setOrdering(`-${field}`)
+    } else if (ordering === `-${field}`) {
+      setOrdering(field)
+    } else {
+      setOrdering(`-${field}`)
+    }
+    setPage(1)
   }
 
   async function completeTask(taskId) {
@@ -155,26 +199,12 @@ export default function Dashboard() {
   }
 
   const stats = useMemo(() => {
-    const base = { all: leads.length, new: 0, contacted: 0, qualified: 0, lost: 0 }
-    for (const l of leads) {
+    const base = { all: allLeads.length, new: 0, contacted: 0, qualified: 0, lost: 0 }
+    for (const l of allLeads) {
       if (base[l.status] !== undefined) base[l.status] += 1
     }
     return base
-  }, [leads])
-
-  const filteredLeads = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return leads.filter((l) => {
-      const matchesStatus = statusFilter === 'all' || l.status === statusFilter
-      const matchesSearch =
-        !q ||
-        (l.title || '').toLowerCase().includes(q) ||
-        (l.contact_name || '').toLowerCase().includes(q) ||
-        (l.phone || '').toLowerCase().includes(q) ||
-        (l.source || '').toLowerCase().includes(q)
-      return matchesStatus && matchesSearch
-    })
-  }, [leads, search, statusFilter])
+  }, [allLeads])
 
   const sortedTasks = useMemo(() => {
     return [...tasks].sort((a, b) => {
@@ -201,15 +231,17 @@ export default function Dashboard() {
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
           <h1 className="text-xl font-bold text-slate-900">Solset AI</h1>
           <div className="flex items-center gap-4">
-            
-{user && (
-  <Link to="/profile" className="text-sm text-slate-600 text-left hover:text-blue-600">
-    <div dir="ltr">{user.full_name || user.email}</div>
-    {user.tenant_name && (
-      <div className="text-xs text-slate-400">{user.tenant_name}</div>
-    )}
-  </Link>
-)}
+            {user && (
+              <Link
+                to="/profile"
+                className="text-sm text-slate-600 text-left hover:text-blue-600"
+              >
+                <div dir="ltr">{user.full_name || user.email}</div>
+                {user.tenant_name && (
+                  <div className="text-xs text-slate-400">{user.tenant_name}</div>
+                )}
+              </Link>
+            )}
             <Link
               to="/team"
               className="text-sm bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg"
@@ -245,22 +277,27 @@ export default function Dashboard() {
           </div>
           <div className="bg-white rounded-xl shadow-sm p-4">
             <div className="text-xs text-slate-500 mb-1">تماس گرفته</div>
-            <div className="text-2xl font-bold text-yellow-600">{stats.contacted}</div>
+            <div className="text-2xl font-bold text-yellow-600">
+              {stats.contacted}
+            </div>
           </div>
           <div className="bg-white rounded-xl shadow-sm p-4">
             <div className="text-xs text-slate-500 mb-1">واجد شرایط</div>
-            <div className="text-2xl font-bold text-green-600">{stats.qualified}</div>
+            <div className="text-2xl font-bold text-green-600">
+              {stats.qualified}
+            </div>
           </div>
           <div className="bg-white rounded-xl shadow-sm p-4">
             <div className="text-xs text-slate-500 mb-1">از دست رفته</div>
             <div className="text-2xl font-bold text-red-600">{stats.lost}</div>
           </div>
         </div>
+
         {/* Charts */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <StatusBarChart leads={leads} />
-          <Last7DaysChart leads={leads} />
-          <ConversionRate leads={leads} />
+          <StatusBarChart leads={allLeads} />
+          <Last7DaysChart leads={allLeads} />
+          <ConversionRate leads={allLeads} />
         </div>
 
         {/* Open Follow-ups widget */}
@@ -302,10 +339,13 @@ export default function Dashboard() {
                       {task.due_date && (
                         <div
                           className={`text-xs mt-1 ${
-                            isOverdue ? 'text-red-600 font-medium' : 'text-slate-500'
+                            isOverdue
+                              ? 'text-red-600 font-medium'
+                              : 'text-slate-500'
                           }`}
                         >
-                          سررسید: {new Date(task.due_date).toLocaleString('fa-IR')}
+                          سررسید:{' '}
+                          {new Date(task.due_date).toLocaleString('fa-IR')}
                         </div>
                       )}
                     </div>
@@ -331,20 +371,26 @@ export default function Dashboard() {
         <div className="bg-white rounded-xl shadow-sm p-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
             <h2 className="text-lg font-semibold text-slate-900">
-              سرنخ‌ها ({filteredLeads.length} از {leads.length})
+              سرنخ‌ها ({leads.length} از {totalCount})
             </h2>
 
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  setPage(1)
+                }}
                 placeholder="جستجو در عنوان، نام، موبایل..."
                 className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-56"
               />
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value)
+                  setPage(1)
+                }}
                 className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="all">همه وضعیت‌ها</option>
@@ -362,27 +408,55 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {filteredLeads.length === 0 ? (
+          {leads.length === 0 ? (
             <p className="text-slate-500 text-center py-8">
-              {leads.length === 0
-                ? 'هنوز سرنخی ثبت نشده است.'
-                : 'سرنخی با این فیلتر/جستجو پیدا نشد.'}
+              سرنخی با این فیلتر/جستجو پیدا نشد.
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="text-right py-2 px-2">عنوان</th>
-                    <th className="text-right py-2 px-2">نام تماس</th>
+                    <th
+                      className="text-right py-2 px-2 cursor-pointer hover:text-slate-700"
+                      onClick={() => handleSort('title')}
+                    >
+                      عنوان{' '}
+                      {ordering === 'title'
+                        ? '▲'
+                        : ordering === '-title'
+                        ? '▼'
+                        : ''}
+                    </th>
+                    <th
+                      className="text-right py-2 px-2 cursor-pointer hover:text-slate-700"
+                      onClick={() => handleSort('contact_name')}
+                    >
+                      نام تماس{' '}
+                      {ordering === 'contact_name'
+                        ? '▲'
+                        : ordering === '-contact_name'
+                        ? '▼'
+                        : ''}
+                    </th>
                     <th className="text-right py-2 px-2">موبایل</th>
                     <th className="text-right py-2 px-2">منبع</th>
-                    <th className="text-right py-2 px-2">وضعیت</th>
+                    <th
+                      className="text-right py-2 px-2 cursor-pointer hover:text-slate-700"
+                      onClick={() => handleSort('status')}
+                    >
+                      وضعیت{' '}
+                      {ordering === 'status'
+                        ? '▲'
+                        : ordering === '-status'
+                        ? '▼'
+                        : ''}
+                    </th>
                     <th className="text-right py-2 px-2">عملیات</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredLeads.map((lead) => (
+                  {leads.map((lead) => (
                     <tr
                       key={lead.id}
                       className="border-b border-slate-100 hover:bg-slate-50"
@@ -428,6 +502,30 @@ export default function Dashboard() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {totalCount > pageSize && (
+            <div className="flex items-center justify-between mt-4 text-sm">
+              <div className="text-slate-500">
+                صفحه {page} از {Math.ceil(totalCount / pageSize)}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  قبلی
+                </button>
+                <button
+                  onClick={() => setPage((p) => p + 1)}
+                  disabled={page * pageSize >= totalCount}
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  بعدی
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -556,7 +654,11 @@ export default function Dashboard() {
                   disabled={saving}
                   className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white text-sm font-medium"
                 >
-                  {saving ? 'در حال ذخیره...' : editingId ? 'ذخیره تغییرات' : 'ذخیره'}
+                  {saving
+                    ? 'در حال ذخیره...'
+                    : editingId
+                    ? 'ذخیره تغییرات'
+                    : 'ذخیره'}
                 </button>
               </div>
             </form>

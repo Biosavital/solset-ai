@@ -2,6 +2,7 @@ from rest_framework import viewsets, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from django.db.models import Q
 
 from apps.crm.models import Lead, Activity
 from apps.crm.serializers import LeadSerializer, ActivitySerializer
@@ -14,10 +15,45 @@ class LeadViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         if user.is_superuser:
-            return Lead.objects.all()
-        if user.tenant_id:
-            return Lead.objects.filter(tenant_id=user.tenant_id)
-        return Lead.objects.none()
+            qs = Lead.objects.all()
+        elif user.tenant_id:
+            qs = Lead.objects.filter(tenant_id=user.tenant_id)
+        else:
+            return Lead.objects.none()
+
+        # Filter by status
+        status_filter = self.request.query_params.get('status')
+        if status_filter and status_filter != 'all':
+            qs = qs.filter(status=status_filter)
+
+        # Search
+        search = self.request.query_params.get('search')
+        if search:
+            qs = qs.filter(
+                Q(title__icontains=search) |
+                Q(contact_name__icontains=search) |
+                Q(phone__icontains=search) |
+                Q(source__icontains=search)
+            )
+
+        # Ordering
+        ordering = self.request.query_params.get('ordering', '-created_at')
+        allowed_fields = {
+            'title', '-title',
+            'contact_name', '-contact_name',
+            'status', '-status',
+            'created_at', '-created_at',
+            'updated_at', '-updated_at',
+        }
+        if ordering in allowed_fields:
+            qs = qs.order_by(ordering)
+
+        return qs
+
+    def paginate_queryset(self, queryset):
+        if self.request.query_params.get('all') == 'true':
+            return None
+        return super().paginate_queryset(queryset)
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user, tenant=self.request.user.tenant)
@@ -25,11 +61,9 @@ class LeadViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['get', 'post'])
     def activities(self, request, pk=None):
         lead = self.get_object()
-
         if request.method == 'GET':
             qs = lead.activities.all()
             return Response(ActivitySerializer(qs, many=True).data)
-
         serializer = ActivitySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save(lead=lead, created_by=request.user)
