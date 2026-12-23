@@ -3,6 +3,7 @@ from django.utils import timezone
 from django.db.models import Q
 import secrets
 
+from rest_framework import serializers as drf_serializers
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny, BasePermission
@@ -600,3 +601,84 @@ class PortalLeadLogsView(generics.ListAPIView):
             lead__client=client,
             is_visible_to_client=True,
         ).order_by('-log_date', '-created_at')
+
+from django.db.models import Count
+
+
+class TenantSerializer(drf_serializers.ModelSerializer):
+    users_count = drf_serializers.IntegerField(read_only=True)
+    leads_count = drf_serializers.IntegerField(read_only=True)
+    clients_count = drf_serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Tenant
+        fields = [
+            'id', 'name', 'code',
+            'users_count', 'leads_count', 'clients_count',
+            'created_at',
+        ]
+        read_only_fields = fields
+
+
+class IsSuperAdmin(BasePermission):
+    def has_permission(self, request, view):
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and request.user.is_superuser
+        )
+
+
+class TenantViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = TenantSerializer
+    permission_classes = [IsSuperAdmin]
+
+    def get_queryset(self):
+        return Tenant.objects.annotate(
+            users_count=Count('users', distinct=True),
+            leads_count=Count('leads', distinct=True),
+            clients_count=Count('clients', distinct=True),
+        ).order_by('-created_at')
+class OnlineUsersView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from datetime import timedelta
+        from django.utils import timezone
+        since = timezone.now() - timedelta(minutes=15)
+        qs = AuditLog.objects.filter(created_at__gte=since).exclude(actor_email='')
+        emails = list(qs.values_list('actor_email', flat=True).distinct())
+        return Response({'count': len(emails), 'emails': emails})
+class OnlineUsersView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from datetime import timedelta
+        from django.utils import timezone
+        since = timezone.now() - timedelta(minutes=15)
+        qs = AuditLog.objects.filter(created_at__gte=since).exclude(actor_email='')
+        emails = list(qs.values_list('actor_email', flat=True).distinct())
+        return Response({'count': len(emails), 'emails': emails})
+class TeamMemberUpdateSerializer(drf_serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['id', 'email', 'full_name', 'role', 'is_active', 'tenant']
+        read_only_fields = ['id', 'email', 'full_name', 'tenant']
+
+    def validate_role(self, value):
+        if value and self.instance and value.tenant_id != self.instance.tenant_id:
+            raise drf_serializers.ValidationError('نقش باید متعلق به همان فضای کاری باشد.')
+        return value
+
+
+class TeamMemberDetailView(generics.RetrieveUpdateAPIView):
+    serializer_class = TeamMemberUpdateSerializer
+    permission_classes = [IsRoleManager]
+
+    def get_queryset(self):
+        u = self.request.user
+        if u.is_superuser and not u.tenant_id:
+            return User.objects.all()
+        if u.tenant_id:
+            return User.objects.filter(tenant_id=u.tenant_id)
+        return User.objects.none()
