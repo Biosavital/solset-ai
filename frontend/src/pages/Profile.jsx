@@ -1,22 +1,22 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import api from '../api/client'
+import { useTheme } from '../hooks/useTheme'
 
 export default function Profile() {
   const navigate = useNavigate()
+  const { theme, toggleTheme } = useTheme()
 
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Profile form
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileMsg, setProfileMsg] = useState('')
   const [profileErr, setProfileErr] = useState('')
 
-  // Password form
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -80,7 +80,6 @@ export default function Profile() {
         current_password: currentPassword,
         new_password: newPassword,
       })
-      // توکن‌های جدید را ذخیره کن (چون رمز عوض شده)
       if (res.data.access) {
         localStorage.setItem('access', res.data.access)
         localStorage.setItem('refresh', res.data.refresh)
@@ -93,9 +92,17 @@ export default function Profile() {
     } catch (err) {
       const data = err.response?.data
       if (data?.current_password) {
-        setPasswordErr(Array.isArray(data.current_password) ? data.current_password[0] : String(data.current_password))
+        setPasswordErr(
+          Array.isArray(data.current_password)
+            ? data.current_password[0]
+            : String(data.current_password)
+        )
       } else if (data?.new_password) {
-        setPasswordErr(Array.isArray(data.new_password) ? data.new_password[0] : String(data.new_password))
+        setPasswordErr(
+          Array.isArray(data.new_password)
+            ? data.new_password[0]
+            : String(data.new_password)
+        )
       } else {
         setPasswordErr('خطا در تغییر رمز عبور')
       }
@@ -114,12 +121,15 @@ export default function Profile() {
 
   if (error || !user) {
     return (
-      <div className="min-h-screen bg-slate-100 p-6" dir="rtl">
-        <div className="max-w-3xl mx-auto bg-red-50 border border-red-200 text-red-700 rounded-lg p-4">
+      <div className="min-h-screen bg-slate-100 dark:bg-slate-900 p-6" dir="rtl">
+        <div className="max-w-3xl mx-auto bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-lg p-4">
           {error || 'اطلاعات یافت نشد'}
         </div>
         <div className="max-w-3xl mx-auto mt-4">
-          <Link to="/dashboard" className="text-blue-600 hover:underline">
+          <Link
+            to="/dashboard"
+            className="text-blue-600 dark:text-blue-400 hover:underline"
+          >
             ← بازگشت به داشبورد
           </Link>
         </div>
@@ -128,76 +138,90 @@ export default function Profile() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100" dir="rtl">
-      <header className="bg-white shadow-sm">
+    <div
+      className="min-h-screen bg-slate-100 dark:bg-slate-900 transition-colors"
+      dir="rtl"
+    >
+      <header className="bg-white dark:bg-slate-800 shadow-sm">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link to="/dashboard" className="text-sm text-blue-600 hover:underline">
+          <Link
+            to="/dashboard"
+            className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+          >
             ← بازگشت به داشبورد
           </Link>
-          <h1 className="text-lg font-bold text-slate-900">پروفایل کاربری</h1>
-          <div></div>
+          <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+            پروفایل کاربری
+          </h1>
+          <button
+            onClick={toggleTheme}
+            className="text-sm bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg"
+            title={theme === 'dark' ? 'حالت روشن' : 'حالت تیره'}
+          >
+            {theme === 'dark' ? '☀️' : '🌙'}
+          </button>
         </div>
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-6 space-y-6">
-        {/* اطلاعات ثابت */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
             اطلاعات حساب
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             <div>
-              <div className="text-slate-500 mb-1">ایمیل</div>
-              <div className="font-medium text-slate-900" dir="ltr">
+              <div className="text-slate-500 dark:text-slate-400 mb-1">ایمیل</div>
+              <div className="font-medium text-slate-900 dark:text-slate-100" dir="ltr">
                 {user.email}
               </div>
             </div>
             <div>
-              <div className="text-slate-500 mb-1">فضای کاری</div>
-              <div className="font-medium text-slate-900">
+              <div className="text-slate-500 dark:text-slate-400 mb-1">
+                فضای کاری
+              </div>
+              <div className="font-medium text-slate-900 dark:text-slate-100">
                 {user.tenant_name || '—'}
               </div>
             </div>
             <div>
-              <div className="text-slate-500 mb-1">نقش</div>
+              <div className="text-slate-500 dark:text-slate-400 mb-1">نقش</div>
               <div>
                 {user.is_superuser ? (
-                  <span className="inline-block px-2 py-0.5 rounded-full text-xs bg-purple-100 text-purple-700">
+                  <span className="inline-block px-2 py-0.5 rounded-full text-xs bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">
                     سوپریوزر
                   </span>
                 ) : (
-                  <span className="inline-block px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700">
+                  <span className="inline-block px-2 py-0.5 rounded-full text-xs bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
                     عضو
                   </span>
                 )}
               </div>
             </div>
           </div>
-          <p className="text-xs text-slate-500 mt-4">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-4">
             ایمیل و فضای کاری قابل تغییر نیستند. برای تغییر، با مدیر سیستم تماس بگیرید.
           </p>
         </div>
 
-        {/* ویرایش اطلاعات */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
             ویرایش اطلاعات
           </h2>
           <form onSubmit={handleSaveProfile} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 نام کامل
               </label>
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="مثلاً علی محمدی"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 شماره موبایل
               </label>
               <input
@@ -205,18 +229,18 @@ export default function Profile() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 dir="ltr"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
                 placeholder="0912xxxxxxx"
               />
             </div>
 
             {profileErr && (
-              <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg p-3">
+              <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-sm rounded-lg p-3">
                 {profileErr}
               </div>
             )}
             {profileMsg && (
-              <div className="bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg p-3">
+              <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 text-sm rounded-lg p-3">
                 ✅ {profileMsg}
               </div>
             )}
@@ -233,14 +257,13 @@ export default function Profile() {
           </form>
         </div>
 
-        {/* تغییر رمز */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
             تغییر رمز عبور
           </h2>
           <form onSubmit={handleChangePassword} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 رمز فعلی
               </label>
               <input
@@ -248,13 +271,13 @@ export default function Profile() {
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 dir="ltr"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
                 required
               />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                   رمز جدید (حداقل ۸ کاراکتر)
                 </label>
                 <input
@@ -262,13 +285,13 @@ export default function Profile() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   dir="ltr"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
                   required
                   minLength={8}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                   تکرار رمز جدید
                 </label>
                 <input
@@ -276,7 +299,7 @@ export default function Profile() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   dir="ltr"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
                   required
                   minLength={8}
                 />
@@ -284,12 +307,12 @@ export default function Profile() {
             </div>
 
             {passwordErr && (
-              <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg p-3">
+              <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-sm rounded-lg p-3">
                 {passwordErr}
               </div>
             )}
             {passwordMsg && (
-              <div className="bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg p-3">
+              <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 text-sm rounded-lg p-3">
                 ✅ {passwordMsg}
               </div>
             )}

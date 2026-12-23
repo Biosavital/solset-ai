@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import api from '../api/client'
+import { useTheme } from '../hooks/useTheme'
 import { StatusBarChart, Last7DaysChart, ConversionRate } from '../components/Charts'
 
 const STATUS_LABELS = {
@@ -11,10 +12,10 @@ const STATUS_LABELS = {
 }
 
 const STATUS_COLORS = {
-  new: 'bg-blue-100 text-blue-700',
-  contacted: 'bg-yellow-100 text-yellow-700',
-  qualified: 'bg-green-100 text-green-700',
-  lost: 'bg-red-100 text-red-700',
+  new: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+  contacted: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300',
+  qualified: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
+  lost: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
 }
 
 const EMPTY_FORM = {
@@ -48,6 +49,7 @@ export default function Dashboard() {
   const [formError, setFormError] = useState('')
 
   const navigate = useNavigate()
+  const { theme, toggleTheme } = useTheme()
 
   async function loadLeads() {
     const params = new URLSearchParams()
@@ -198,6 +200,79 @@ export default function Dashboard() {
     }
   }
 
+  async function exportCSV() {
+    try {
+      const params = new URLSearchParams()
+      params.set('all', 'true')
+      if (statusFilter !== 'all') params.set('status', statusFilter)
+      if (search.trim()) params.set('search', search.trim())
+      params.set('ordering', ordering)
+
+      const res = await api.get(`/crm/leads/?${params.toString()}`)
+      const data = Array.isArray(res.data) ? res.data : res.data.results || []
+
+      if (data.length === 0) {
+        alert('سرنخی برای خروجی وجود ندارد')
+        return
+      }
+
+      const statusLabels = {
+        new: 'جدید',
+        contacted: 'تماس گرفته',
+        qualified: 'واجد شرایط',
+        lost: 'از دست رفته',
+      }
+
+      const headers = [
+        'عنوان',
+        'نام تماس',
+        'موبایل',
+        'منبع',
+        'وضعیت',
+        'یادداشت',
+        'تاریخ ثبت',
+      ]
+
+      const escapeCSV = (val) => {
+        if (val === null || val === undefined) return ''
+        const str = String(val)
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+          return `"${str.replace(/"/g, '""')}"`
+        }
+        return str
+      }
+
+      const rows = data.map((lead) => [
+        lead.title || '',
+        lead.contact_name || '',
+        lead.phone || '',
+        lead.source || '',
+        statusLabels[lead.status] || lead.status || '',
+        lead.notes || '',
+        new Date(lead.created_at).toLocaleString('fa-IR'),
+      ])
+
+      const csvContent =
+        '\uFEFF' +
+        [
+          headers.map(escapeCSV).join(','),
+          ...rows.map((row) => row.map(escapeCSV).join(',')),
+        ].join('\n')
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `solset-leads-${new Date().toISOString().slice(0, 10)}.csv`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      alert('خطا در خروجی گرفتن')
+    }
+  }
+
   const stats = useMemo(() => {
     const base = { all: allLeads.length, new: 0, contacted: 0, qualified: 0, lost: 0 }
     for (const l of allLeads) {
@@ -226,31 +301,45 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100" dir="rtl">
-      <header className="bg-white shadow-sm">
+    <div
+      className="min-h-screen bg-slate-100 dark:bg-slate-900 transition-colors"
+      dir="rtl"
+    >
+      <header className="bg-white dark:bg-slate-800 shadow-sm">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-slate-900">Solset AI</h1>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+            Solset AI
+          </h1>
           <div className="flex items-center gap-4">
             {user && (
               <Link
                 to="/profile"
-                className="text-sm text-slate-600 text-left hover:text-blue-600"
+                className="text-sm text-slate-600 dark:text-slate-300 text-left hover:text-blue-600 dark:hover:text-blue-400"
               >
                 <div dir="ltr">{user.full_name || user.email}</div>
                 {user.tenant_name && (
-                  <div className="text-xs text-slate-400">{user.tenant_name}</div>
+                  <div className="text-xs text-slate-400 dark:text-slate-500">
+                    {user.tenant_name}
+                  </div>
                 )}
               </Link>
             )}
+            <button
+              onClick={toggleTheme}
+              className="text-sm bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg"
+              title={theme === 'dark' ? 'حالت روشن' : 'حالت تیره'}
+            >
+              {theme === 'dark' ? '☀️' : '🌙'}
+            </button>
             <Link
               to="/team"
-              className="text-sm bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg"
+              className="text-sm bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg"
             >
               تیم
             </Link>
             <button
               onClick={logout}
-              className="text-sm bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg"
+              className="text-sm bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg"
             >
               خروج
             </button>
@@ -260,36 +349,52 @@ export default function Dashboard() {
 
       <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-4">
+          <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-lg p-4">
             {error}
           </div>
         )}
 
         {/* KPI Cards */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <div className="bg-white rounded-xl shadow-sm p-4">
-            <div className="text-xs text-slate-500 mb-1">کل سرنخ‌ها</div>
-            <div className="text-2xl font-bold text-slate-900">{stats.all}</div>
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-4">
+            <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
+              کل سرنخ‌ها
+            </div>
+            <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+              {stats.all}
+            </div>
           </div>
-          <div className="bg-white rounded-xl shadow-sm p-4">
-            <div className="text-xs text-slate-500 mb-1">جدید</div>
-            <div className="text-2xl font-bold text-blue-600">{stats.new}</div>
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-4">
+            <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
+              جدید
+            </div>
+            <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+              {stats.new}
+            </div>
           </div>
-          <div className="bg-white rounded-xl shadow-sm p-4">
-            <div className="text-xs text-slate-500 mb-1">تماس گرفته</div>
-            <div className="text-2xl font-bold text-yellow-600">
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-4">
+            <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
+              تماس گرفته
+            </div>
+            <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">
               {stats.contacted}
             </div>
           </div>
-          <div className="bg-white rounded-xl shadow-sm p-4">
-            <div className="text-xs text-slate-500 mb-1">واجد شرایط</div>
-            <div className="text-2xl font-bold text-green-600">
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-4">
+            <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
+              واجد شرایط
+            </div>
+            <div className="text-2xl font-bold text-green-600 dark:text-green-400">
               {stats.qualified}
             </div>
           </div>
-          <div className="bg-white rounded-xl shadow-sm p-4">
-            <div className="text-xs text-slate-500 mb-1">از دست رفته</div>
-            <div className="text-2xl font-bold text-red-600">{stats.lost}</div>
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-4">
+            <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
+              از دست رفته
+            </div>
+            <div className="text-2xl font-bold text-red-600 dark:text-red-400">
+              {stats.lost}
+            </div>
           </div>
         </div>
 
@@ -302,8 +407,8 @@ export default function Dashboard() {
 
         {/* Open Follow-ups widget */}
         {sortedTasks.length > 0 && (
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
               🔔 پیگیری‌های باز ({sortedTasks.length})
             </h2>
             <div className="space-y-2">
@@ -315,33 +420,33 @@ export default function Dashboard() {
                     key={task.id}
                     className={`flex items-center justify-between gap-3 p-3 border rounded-lg ${
                       isOverdue
-                        ? 'border-red-300 bg-red-50/50'
-                        : 'border-slate-200 hover:bg-slate-50'
+                        ? 'border-red-300 dark:border-red-700 bg-red-50/50 dark:bg-red-900/20'
+                        : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50'
                     }`}
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <Link
                           to={`/leads/${task.lead}`}
-                          className="font-medium text-blue-600 hover:underline text-sm"
+                          className="font-medium text-blue-600 dark:text-blue-400 hover:underline text-sm"
                         >
                           {task.lead_title}
                         </Link>
                         {isOverdue && (
-                          <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
+                          <span className="text-xs bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-full">
                             عقب‌افتاده
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-slate-600 mt-1 truncate">
+                      <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 truncate">
                         {task.description}
                       </div>
                       {task.due_date && (
                         <div
                           className={`text-xs mt-1 ${
                             isOverdue
-                              ? 'text-red-600 font-medium'
-                              : 'text-slate-500'
+                              ? 'text-red-600 dark:text-red-400 font-medium'
+                              : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           سررسید:{' '}
@@ -359,7 +464,7 @@ export default function Dashboard() {
                 )
               })}
               {sortedTasks.length > 5 && (
-                <div className="text-xs text-slate-500 text-center pt-2">
+                <div className="text-xs text-slate-500 dark:text-slate-400 text-center pt-2">
                   و {sortedTasks.length - 5} پیگیری دیگر...
                 </div>
               )}
@@ -368,9 +473,9 @@ export default function Dashboard() {
         )}
 
         {/* Leads table card */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
               سرنخ‌ها ({leads.length} از {totalCount})
             </h2>
 
@@ -383,7 +488,7 @@ export default function Dashboard() {
                   setPage(1)
                 }}
                 placeholder="جستجو در عنوان، نام، موبایل..."
-                className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-56"
+                className="px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-56"
               />
               <select
                 value={statusFilter}
@@ -391,7 +496,7 @@ export default function Dashboard() {
                   setStatusFilter(e.target.value)
                   setPage(1)
                 }}
-                className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="all">همه وضعیت‌ها</option>
                 <option value="new">جدید</option>
@@ -399,6 +504,12 @@ export default function Dashboard() {
                 <option value="qualified">واجد شرایط</option>
                 <option value="lost">از دست رفته</option>
               </select>
+              <button
+                onClick={exportCSV}
+                className="bg-green-600 hover:bg-green-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+              >
+                خروجی CSV
+              </button>
               <button
                 onClick={openCreateModal}
                 className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
@@ -409,16 +520,18 @@ export default function Dashboard() {
           </div>
 
           {leads.length === 0 ? (
-            <p className="text-slate-500 text-center py-8">
-              سرنخی با این فیلتر/جستجو پیدا نشد.
+            <p className="text-slate-500 dark:text-slate-400 text-center py-8">
+              {allLeads.length === 0
+                ? 'هنوز سرنخی ثبت نشده است.'
+                : 'سرنخی با این فیلتر/جستجو پیدا نشد.'}
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
+                  <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
                     <th
-                      className="text-right py-2 px-2 cursor-pointer hover:text-slate-700"
+                      className="text-right py-2 px-2 cursor-pointer hover:text-slate-700 dark:hover:text-slate-200"
                       onClick={() => handleSort('title')}
                     >
                       عنوان{' '}
@@ -429,7 +542,7 @@ export default function Dashboard() {
                         : ''}
                     </th>
                     <th
-                      className="text-right py-2 px-2 cursor-pointer hover:text-slate-700"
+                      className="text-right py-2 px-2 cursor-pointer hover:text-slate-700 dark:hover:text-slate-200"
                       onClick={() => handleSort('contact_name')}
                     >
                       نام تماس{' '}
@@ -442,7 +555,7 @@ export default function Dashboard() {
                     <th className="text-right py-2 px-2">موبایل</th>
                     <th className="text-right py-2 px-2">منبع</th>
                     <th
-                      className="text-right py-2 px-2 cursor-pointer hover:text-slate-700"
+                      className="text-right py-2 px-2 cursor-pointer hover:text-slate-700 dark:hover:text-slate-200"
                       onClick={() => handleSort('status')}
                     >
                       وضعیت{' '}
@@ -459,26 +572,33 @@ export default function Dashboard() {
                   {leads.map((lead) => (
                     <tr
                       key={lead.id}
-                      className="border-b border-slate-100 hover:bg-slate-50"
+                      className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50"
                     >
                       <td className="py-2 px-2 font-medium">
                         <Link
                           to={`/leads/${lead.id}`}
-                          className="text-blue-600 hover:underline"
+                          className="text-blue-600 dark:text-blue-400 hover:underline"
                         >
                           {lead.title}
                         </Link>
                       </td>
-                      <td className="py-2 px-2">{lead.contact_name}</td>
-                      <td className="py-2 px-2" dir="ltr">
+                      <td className="py-2 px-2 text-slate-900 dark:text-slate-100">
+                        {lead.contact_name}
+                      </td>
+                      <td
+                        className="py-2 px-2 text-slate-900 dark:text-slate-100"
+                        dir="ltr"
+                      >
                         {lead.phone}
                       </td>
-                      <td className="py-2 px-2">{lead.source || '—'}</td>
+                      <td className="py-2 px-2 text-slate-900 dark:text-slate-100">
+                        {lead.source || '—'}
+                      </td>
                       <td className="py-2 px-2">
                         <span
                           className={`inline-block px-2 py-0.5 rounded-full text-xs ${
                             STATUS_COLORS[lead.status] ||
-                            'bg-slate-100 text-slate-700'
+                            'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
                           }`}
                         >
                           {STATUS_LABELS[lead.status] || lead.status}
@@ -487,13 +607,13 @@ export default function Dashboard() {
                       <td className="py-2 px-2 whitespace-nowrap">
                         <button
                           onClick={() => openEditModal(lead)}
-                          className="text-blue-600 hover:text-blue-800 text-xs ml-3"
+                          className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-xs ml-3"
                         >
                           ویرایش
                         </button>
                         <button
                           onClick={() => handleDelete(lead.id)}
-                          className="text-red-600 hover:text-red-800 text-xs"
+                          className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 text-xs"
                         >
                           حذف
                         </button>
@@ -507,21 +627,21 @@ export default function Dashboard() {
 
           {totalCount > pageSize && (
             <div className="flex items-center justify-between mt-4 text-sm">
-              <div className="text-slate-500">
+              <div className="text-slate-500 dark:text-slate-400">
                 صفحه {page} از {Math.ceil(totalCount / pageSize)}
               </div>
               <div className="flex gap-2">
                 <button
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed text-slate-900 dark:text-slate-100"
                 >
                   قبلی
                 </button>
                 <button
                   onClick={() => setPage((p) => p + 1)}
                   disabled={page * pageSize >= totalCount}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed text-slate-900 dark:text-slate-100"
                 >
                   بعدی
                 </button>
@@ -537,30 +657,30 @@ export default function Dashboard() {
           onClick={closeModal}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6"
+            className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-lg p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-bold text-slate-900 mb-4">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">
               {editingId ? 'ویرایش سرنخ' : 'افزودن سرنخ جدید'}
             </h3>
 
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label className="block text-sm text-slate-700 mb-1">
+                <label className="block text-sm text-slate-700 dark:text-slate-300 mb-1">
                   عنوان *
                 </label>
                 <input
                   type="text"
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm text-slate-700 mb-1">
+                  <label className="block text-sm text-slate-700 dark:text-slate-300 mb-1">
                     نام تماس *
                   </label>
                   <input
@@ -569,12 +689,12 @@ export default function Dashboard() {
                     onChange={(e) =>
                       setForm({ ...form, contact_name: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm text-slate-700 mb-1">
+                  <label className="block text-sm text-slate-700 dark:text-slate-300 mb-1">
                     موبایل *
                   </label>
                   <input
@@ -582,7 +702,7 @@ export default function Dashboard() {
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     dir="ltr"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
                     required
                   />
                 </div>
@@ -590,7 +710,7 @@ export default function Dashboard() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm text-slate-700 mb-1">
+                  <label className="block text-sm text-slate-700 dark:text-slate-300 mb-1">
                     منبع
                   </label>
                   <input
@@ -599,12 +719,12 @@ export default function Dashboard() {
                     onChange={(e) =>
                       setForm({ ...form, source: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="مثلاً اینستاگرام"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm text-slate-700 mb-1">
+                  <label className="block text-sm text-slate-700 dark:text-slate-300 mb-1">
                     وضعیت
                   </label>
                   <select
@@ -612,7 +732,7 @@ export default function Dashboard() {
                     onChange={(e) =>
                       setForm({ ...form, status: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="new">جدید</option>
                     <option value="contacted">تماس گرفته</option>
@@ -623,19 +743,19 @@ export default function Dashboard() {
               </div>
 
               <div>
-                <label className="block text-sm text-slate-700 mb-1">
+                <label className="block text-sm text-slate-700 dark:text-slate-300 mb-1">
                   یادداشت
                 </label>
                 <textarea
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                   rows={3}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
               {formError && (
-                <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg p-3">
+                <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-sm rounded-lg p-3">
                   {formError}
                 </div>
               )}
@@ -645,7 +765,7 @@ export default function Dashboard() {
                   type="button"
                   onClick={closeModal}
                   disabled={saving}
-                  className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm"
+                  className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 text-sm"
                 >
                   انصراف
                 </button>

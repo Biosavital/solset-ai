@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import api from '../api/client'
+import { useTheme } from '../hooks/useTheme'
 
 const STATUS_LABELS = {
   new: 'جدید',
@@ -10,10 +11,10 @@ const STATUS_LABELS = {
 }
 
 const STATUS_COLORS = {
-  new: 'bg-blue-100 text-blue-700',
-  contacted: 'bg-yellow-100 text-yellow-700',
-  qualified: 'bg-green-100 text-green-700',
-  lost: 'bg-red-100 text-red-700',
+  new: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+  contacted: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300',
+  qualified: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
+  lost: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
 }
 
 const ACTIVITY_TYPES = [
@@ -34,6 +35,7 @@ const ACTIVITY_ICONS = {
 
 export default function LeadDetail() {
   const { id } = useParams()
+  const { theme, toggleTheme } = useTheme()
 
   const [lead, setLead] = useState(null)
   const [activities, setActivities] = useState([])
@@ -110,12 +112,15 @@ export default function LeadDetail() {
 
   if (error || !lead) {
     return (
-      <div className="min-h-screen bg-slate-100 p-6" dir="rtl">
-        <div className="max-w-4xl mx-auto bg-red-50 border border-red-200 text-red-700 rounded-lg p-4">
+      <div className="min-h-screen bg-slate-100 dark:bg-slate-900 p-6" dir="rtl">
+        <div className="max-w-4xl mx-auto bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-lg p-4">
           {error || 'سرنخ یافت نشد'}
         </div>
         <div className="max-w-4xl mx-auto mt-4">
-          <Link to="/dashboard" className="text-blue-600 hover:underline">
+          <Link
+            to="/dashboard"
+            className="text-blue-600 dark:text-blue-400 hover:underline"
+          >
             ← بازگشت به داشبورد
           </Link>
         </div>
@@ -124,27 +129,46 @@ export default function LeadDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100" dir="rtl">
-      <header className="bg-white shadow-sm">
+    <div
+      className="min-h-screen bg-slate-100 dark:bg-slate-900 transition-colors"
+      dir="rtl"
+    >
+      <header className="bg-white dark:bg-slate-800 shadow-sm">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link to="/dashboard" className="text-sm text-blue-600 hover:underline">
+          <Link
+            to="/dashboard"
+            className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+          >
             ← بازگشت به داشبورد
           </Link>
-          <h1 className="text-lg font-bold text-slate-900">جزئیات سرنخ</h1>
-          <div></div>
+          <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+            جزئیات سرنخ
+          </h1>
+          <button
+            onClick={toggleTheme}
+            className="text-sm bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg"
+            title={theme === 'dark' ? 'حالت روشن' : 'حالت تیره'}
+          >
+            {theme === 'dark' ? '☀️' : '🌙'}
+          </button>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
-        <div className="bg-white rounded-xl shadow-sm p-6">
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
           <div className="flex items-start justify-between mb-4">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">{lead.title}</h2>
-              <p className="text-sm text-slate-500 mt-1">{lead.contact_name}</p>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                {lead.title}
+              </h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                {lead.contact_name}
+              </p>
             </div>
             <span
               className={`inline-block px-3 py-1 rounded-full text-sm ${
-                STATUS_COLORS[lead.status] || 'bg-slate-100 text-slate-700'
+                STATUS_COLORS[lead.status] ||
+                'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
               }`}
             >
               {STATUS_LABELS[lead.status] || lead.status}
@@ -153,26 +177,31 @@ export default function LeadDetail() {
 
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <span className="text-slate-500">موبایل:</span>
-              <span className="mr-2 font-medium" dir="ltr">
+              <span className="text-slate-500 dark:text-slate-400">موبایل:</span>
+              <span
+                className="mr-2 font-medium text-slate-900 dark:text-slate-100"
+                dir="ltr"
+              >
                 {lead.phone}
               </span>
             </div>
             <div>
-              <span className="text-slate-500">منبع:</span>
-              <span className="mr-2 font-medium">{lead.source || '—'}</span>
+              <span className="text-slate-500 dark:text-slate-400">منبع:</span>
+              <span className="mr-2 font-medium text-slate-900 dark:text-slate-100">
+                {lead.source || '—'}
+              </span>
             </div>
             <div className="col-span-2">
-              <span className="text-slate-500">یادداشت:</span>
-              <p className="mt-1 text-slate-700 whitespace-pre-wrap">
+              <span className="text-slate-500 dark:text-slate-400">یادداشت:</span>
+              <p className="mt-1 text-slate-700 dark:text-slate-300 whitespace-pre-wrap">
                 {lead.notes || '—'}
               </p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <h3 className="text-lg font-semibold text-slate-900 mb-4">
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
             ثبت فعالیت / پیگیری جدید
           </h3>
           <form onSubmit={handleAddActivity} className="space-y-3">
@@ -185,7 +214,7 @@ export default function LeadDetail() {
                   className={`px-3 py-1.5 rounded-lg text-sm border transition-colors ${
                     activityType === t.value
                       ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                      : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-600'
                   }`}
                 >
                   {t.icon} {t.label}
@@ -198,20 +227,20 @@ export default function LeadDetail() {
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               placeholder="توضیحات فعالیت را بنویسید..."
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               required
             />
 
             <div className="flex flex-col md:flex-row md:items-end gap-3">
               <div className="flex-1">
-                <label className="block text-sm text-slate-700 mb-1">
+                <label className="block text-sm text-slate-700 dark:text-slate-300 mb-1">
                   تاریخ سررسید (اختیاری)
                 </label>
                 <input
                   type="datetime-local"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
               <button
@@ -225,13 +254,13 @@ export default function LeadDetail() {
           </form>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <h3 className="text-lg font-semibold text-slate-900 mb-4">
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
             تاریخچه فعالیت‌ها ({activities.length})
           </h3>
 
           {activities.length === 0 ? (
-            <p className="text-slate-500 text-center py-8">
+            <p className="text-slate-500 dark:text-slate-400 text-center py-8">
               هنوز فعالیتی ثبت نشده است.
             </p>
           ) : (
@@ -246,10 +275,10 @@ export default function LeadDetail() {
                     key={act.id}
                     className={`flex gap-3 p-3 border rounded-lg ${
                       act.is_done
-                        ? 'border-green-200 bg-green-50/50'
+                        ? 'border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-900/20'
                         : isOverdue
-                        ? 'border-red-300 bg-red-50/50'
-                        : 'border-slate-200 hover:bg-slate-50'
+                        ? 'border-red-300 dark:border-red-700 bg-red-50/50 dark:bg-red-900/20'
+                        : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50'
                     }`}
                   >
                     <div className="text-2xl">
@@ -258,36 +287,40 @@ export default function LeadDetail() {
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="font-medium text-slate-900">
+                          <span className="font-medium text-slate-900 dark:text-slate-100">
                             {act.activity_type_display}
                           </span>
                           {act.is_done && (
-                            <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
+                            <span className="text-xs bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-full">
                               ✅ انجام شد
                             </span>
                           )}
                           {isOverdue && (
-                            <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
+                            <span className="text-xs bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-full">
                               ⚠️ عقب‌افتاده
                             </span>
                           )}
                         </div>
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
                           {new Date(act.created_at).toLocaleString('fa-IR')}
                         </span>
                       </div>
-                      <p className="text-sm text-slate-700 whitespace-pre-wrap">
+                      <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap">
                         {act.description}
                       </p>
                       <div className="flex items-center justify-between mt-2 flex-wrap gap-2">
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
                           ثبت توسط: {act.created_by_name}
                           {act.due_date && (
                             <>
                               {' · '}
                               سررسید:{' '}
                               <span
-                                className={isOverdue ? 'text-red-600 font-medium' : ''}
+                                className={
+                                  isOverdue
+                                    ? 'text-red-600 dark:text-red-400 font-medium'
+                                    : ''
+                                }
                               >
                                 {new Date(act.due_date).toLocaleString('fa-IR')}
                               </span>
@@ -298,7 +331,7 @@ export default function LeadDetail() {
                           onClick={() => toggleDone(act)}
                           className={`text-xs px-3 py-1 rounded-lg border transition-colors ${
                             act.is_done
-                              ? 'bg-white border-slate-300 text-slate-600 hover:bg-slate-100'
+                              ? 'bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-600'
                               : 'bg-green-600 border-green-600 text-white hover:bg-green-700'
                           }`}
                         >

@@ -30,20 +30,22 @@ export function StatusBarChart({ leads }) {
   }, [leads])
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-6">
-      <h3 className="text-lg font-semibold text-slate-900 mb-4">
+    <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
+      <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
         توزیع وضعیت سرنخ‌ها
       </h3>
       <div className="space-y-3">
         {data.map((item) => (
           <div key={item.key}>
             <div className="flex items-center justify-between text-sm mb-1">
-              <span className="text-slate-700">{item.label}</span>
-              <span className="text-slate-500">
+              <span className="text-slate-700 dark:text-slate-300">
+                {item.label}
+              </span>
+              <span className="text-slate-500 dark:text-slate-400">
                 {item.count} ({item.percent}%)
               </span>
             </div>
-            <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-2.5 overflow-hidden">
               <div
                 className={`h-full ${STATUS_BAR_COLORS[item.key]} transition-all duration-500`}
                 style={{ width: `${item.percent}%` }}
@@ -84,26 +86,28 @@ export function Last7DaysChart({ leads }) {
   const max = Math.max(...days.map((d) => d.count), 1)
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-6">
-      <h3 className="text-lg font-semibold text-slate-900 mb-4">
+    <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
+      <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
         سرنخ‌های ۷ روز اخیر
       </h3>
       <div className="flex items-end justify-between gap-2 h-32">
         {days.map((day, idx) => (
           <div key={idx} className="flex-1 flex flex-col items-center gap-1">
-            <div className="text-xs text-slate-600 font-medium">
+            <div className="text-xs text-slate-600 dark:text-slate-400 font-medium">
               {day.count > 0 ? day.count : ''}
             </div>
-            <div className="w-full bg-slate-100 rounded-t-md h-full flex items-end overflow-hidden">
+            <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-t-md h-full flex items-end overflow-hidden">
               <div
-                className="w-full bg-indigo-500 rounded-t-md transition-all duration-500"
+                className="w-full bg-indigo-500 dark:bg-indigo-400 rounded-t-md transition-all duration-500"
                 style={{
                   height: `${(day.count / max) * 100}%`,
                   minHeight: day.count > 0 ? '8px' : '0',
                 }}
               />
             </div>
-            <div className="text-xs text-slate-500">{day.label}</div>
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {day.label}
+            </div>
           </div>
         ))}
       </div>
@@ -128,8 +132,8 @@ export function ConversionRate({ leads }) {
   }, [leads])
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-6">
-      <h3 className="text-lg font-semibold text-slate-900 mb-4">
+    <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
+      <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
         نرخ تبدیل
       </h3>
       <div className="flex items-center gap-6">
@@ -140,7 +144,7 @@ export function ConversionRate({ leads }) {
               cy="18"
               r="15.915"
               fill="none"
-              stroke="#e2e8f0"
+              className="stroke-slate-200 dark:stroke-slate-700"
               strokeWidth="3"
             />
             <circle
@@ -148,7 +152,7 @@ export function ConversionRate({ leads }) {
               cy="18"
               r="15.915"
               fill="none"
-              stroke="#16a34a"
+              className="stroke-green-600 dark:stroke-green-500"
               strokeWidth="3"
               strokeDasharray={`${stats.conversion} ${100 - stats.conversion}`}
               strokeDashoffset="0"
@@ -156,23 +160,35 @@ export function ConversionRate({ leads }) {
             />
           </svg>
           <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-2xl font-bold text-green-600">
+            <span className="text-2xl font-bold text-green-600 dark:text-green-400">
               {stats.conversion}%
             </span>
           </div>
         </div>
         <div className="flex-1 space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-slate-600">کل سرنخ‌ها:</span>
-            <span className="font-semibold text-slate-900">{stats.total}</span>
+            <span className="text-slate-600 dark:text-slate-400">
+              کل سرنخ‌ها:
+            </span>
+            <span className="font-semibold text-slate-900 dark:text-slate-100">
+              {stats.total}
+            </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-600">واجد شرایط:</span>
-            <span className="font-semibold text-green-600">{stats.qualified}</span>
+            <span className="text-slate-600 dark:text-slate-400">
+              واجد شرایط:
+            </span>
+            <span className="font-semibold text-green-600 dark:text-green-400">
+              {stats.qualified}
+            </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-600">تماس گرفته یا بیشتر:</span>
-            <span className="font-semibold text-blue-600">{stats.progress}%</span>
+            <span className="text-slate-600 dark:text-slate-400">
+              تماس گرفته یا بیشتر:
+            </span>
+            <span className="font-semibold text-blue-600 dark:text-blue-400">
+              {stats.progress}%
+            </span>
           </div>
         </div>
       </div>
