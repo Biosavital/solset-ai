@@ -1,24 +1,59 @@
 from rest_framework import serializers
 from django.utils import timezone
-from core.models import User, Tenant, Invitation
 import uuid
+
+from core.models import User, Tenant, Invitation, CurrencyRate, Role
 
 
 class UserSerializer(serializers.ModelSerializer):
-    tenant_name = serializers.CharField(source='tenant.name', read_only=True, allow_null=True)
+    tenant_name = serializers.CharField(
+        source='tenant.name', read_only=True, allow_null=True
+    )
+    role_code = serializers.SerializerMethodField()
+    role_name = serializers.SerializerMethodField()
+    role_permissions = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
             'id', 'email', 'username', 'full_name', 'phone',
             'is_superuser', 'tenant', 'tenant_name',
+            'dashboard_widgets',
+            'role', 'role_code', 'role_name', 'role_permissions',
         ]
+
+    def get_role_code(self, obj):
+        return obj.role.code if obj.role else None
+
+    def get_role_name(self, obj):
+        return obj.role.name if obj.role else None
+
+    def get_role_permissions(self, obj):
+        if not obj.role:
+            return {}
+        r = obj.role
+        return {
+            'can_view_all_projects': r.can_view_all_projects,
+            'can_create_project': r.can_create_project,
+            'can_edit_project': r.can_edit_project,
+            'can_delete_project': r.can_delete_project,
+            'can_communicate_with_client': r.can_communicate_with_client,
+            'can_invite_client': r.can_invite_client,
+            'can_manage_users': r.can_manage_users,
+            'can_manage_roles': r.can_manage_roles,
+            'can_view_audit_log': r.can_view_audit_log,
+            'can_view_all_money': r.can_view_all_money,
+        }
 
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
-    tenant_name = serializers.CharField(write_only=True, required=False, allow_blank=True)
-    invite_code = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    tenant_name = serializers.CharField(
+        write_only=True, required=False, allow_blank=True
+    )
+    invite_code = serializers.CharField(
+        write_only=True, required=False, allow_blank=True
+    )
 
     class Meta:
         model = User
@@ -35,11 +70,17 @@ class RegisterSerializer(serializers.ModelSerializer):
             try:
                 inv = Invitation.objects.get(code=invite_code)
             except Invitation.DoesNotExist:
-                raise serializers.ValidationError({'invite_code': 'کد دعوت نامعتبر است.'})
+                raise serializers.ValidationError(
+                    {'invite_code': 'کد دعوت نامعتبر است.'}
+                )
             if not inv.is_valid:
-                raise serializers.ValidationError({'invite_code': 'این دعوت‌نامه منقضی یا استفاده شده است.'})
+                raise serializers.ValidationError(
+                    {'invite_code': 'این دعوت‌نامه منقضی یا استفاده شده است.'}
+                )
             if inv.email.lower() != attrs['email'].lower():
-                raise serializers.ValidationError({'email': 'ایمیل با دعوت‌نامه مطابقت ندارد.'})
+                raise serializers.ValidationError(
+                    {'email': 'ایمیل با دعوت‌نامه مطابقت ندارد.'}
+                )
             attrs['_invitation'] = inv
         return attrs
 
@@ -106,6 +147,7 @@ class InvitationSerializer(serializers.ModelSerializer):
             return 'expired'
         return 'pending'
 
+
 class ProfileUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
@@ -121,3 +163,47 @@ class ChangePasswordSerializer(serializers.Serializer):
         if not user.check_password(value):
             raise serializers.ValidationError('رمز فعلی نادرست است.')
         return value
+
+
+class RoleSerializer(serializers.ModelSerializer):
+    user_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Role
+        fields = [
+            'id', 'name', 'code', 'description',
+            'can_view_all_projects', 'can_create_project',
+            'can_edit_project', 'can_delete_project',
+            'can_communicate_with_client', 'can_invite_client',
+            'can_manage_users', 'can_manage_roles',
+            'can_view_audit_log', 'can_view_all_money',
+            'is_system', 'order', 'user_count',
+        ]
+        read_only_fields = ['id', 'is_system', 'user_count']
+
+    def get_user_count(self, obj):
+        return obj.users.count()
+
+
+class TenantBrandingSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Tenant
+        fields = ['id', 'name', 'primary_color', 'logo_url', 'tagline']
+        read_only_fields = ['id', 'name']
+
+
+class CurrencyRateSerializer(serializers.ModelSerializer):
+    updated_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CurrencyRate
+        fields = [
+            'usd_free', 'usd_exchange',
+            'updated_by', 'updated_by_name', 'updated_at',
+        ]
+        read_only_fields = ['updated_by', 'updated_at']
+
+    def get_updated_by_name(self, obj):
+        if obj.updated_by:
+            return obj.updated_by.full_name or obj.updated_by.email
+        return '—'

@@ -22,6 +22,60 @@ class Tenant(models.Model):
         return self.name
 
 
+class Role(models.Model):
+    tenant = models.ForeignKey(
+        Tenant, on_delete=models.CASCADE,
+        related_name='roles',
+        verbose_name='فضای کاری',
+    )
+    name = models.CharField(max_length=100, verbose_name='نام نقش')
+    code = models.SlugField(max_length=50, verbose_name='کد')
+    description = models.TextField(blank=True, verbose_name='توضیحات')
+
+    can_view_all_projects = models.BooleanField(
+        default=True, verbose_name='مشاهده همه پروژه‌ها'
+    )
+    can_create_project = models.BooleanField(
+        default=False, verbose_name='ساخت پروژه'
+    )
+    can_edit_project = models.BooleanField(
+        default=False, verbose_name='ویرایش پروژه'
+    )
+    can_delete_project = models.BooleanField(
+        default=False, verbose_name='حذف پروژه'
+    )
+    can_communicate_with_client = models.BooleanField(
+        default=False, verbose_name='ارتباط با کارفرما'
+    )
+    can_invite_client = models.BooleanField(
+        default=False, verbose_name='دعوت کارفرما'
+    )
+    can_manage_users = models.BooleanField(
+        default=False, verbose_name='مدیریت کاربران'
+    )
+    can_manage_roles = models.BooleanField(
+        default=False, verbose_name='مدیریت نقش‌ها'
+    )
+    can_view_audit_log = models.BooleanField(
+        default=False, verbose_name='مشاهده لاگ'
+    )
+    can_view_all_money = models.BooleanField(
+        default=False, verbose_name='مشاهده اطلاعات مالی'
+    )
+
+    is_system = models.BooleanField(default=False, verbose_name='سیستمی')
+    order = models.IntegerField(default=0, verbose_name='ترتیب')
+
+    class Meta:
+        verbose_name = 'نقش'
+        verbose_name_plural = 'نقش‌ها'
+        unique_together = [('tenant', 'code')]
+        ordering = ['order', 'name']
+
+    def __str__(self):
+        return f"{self.tenant.name} — {self.name}"
+
+
 class User(AbstractUser):
     """کاربر سفارشی — ایمیل به‌جای username"""
     email = models.EmailField(unique=True, verbose_name='ایمیل')
@@ -32,6 +86,12 @@ class User(AbstractUser):
         null=True, blank=True,
         related_name='users',
         verbose_name='فضای کاری',
+    )
+    role = models.ForeignKey(
+        Role, on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='users',
+        verbose_name='نقش',
     )
     dashboard_widgets = models.JSONField(
         default=dict, blank=True,

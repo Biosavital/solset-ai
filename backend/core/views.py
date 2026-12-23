@@ -1,4 +1,3 @@
-from core.models import User, Invitation
 from datetime import timedelta
 from django.utils import timezone
 from django.db.models import Q
@@ -6,18 +5,23 @@ import secrets
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from rest_framework import status, generics
+from rest_framework.permissions import IsAuthenticated, AllowAny, BasePermission
+from rest_framework import status, generics, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from core.models import User, Tenant, Invitation, CurrencyRate, Role
 from core.serializers import (
     UserSerializer,
     RegisterSerializer,
     InvitationSerializer,
     ProfileUpdateSerializer,
     ChangePasswordSerializer,
+    TenantBrandingSerializer,
+    CurrencyRateSerializer,
+    RoleSerializer,
 )
+
 
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
@@ -135,6 +139,7 @@ class InvitationLookupView(APIView):
             'expires_at': inv.expires_at,
         })
 
+
 class ProfileView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -168,3 +173,122 @@ class ChangePasswordView(APIView):
             'access': str(refresh.access_token),
             'refresh': str(refresh),
         })
+
+
+class TenantBrandingView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        if not user.tenant:
+            return Response(
+                {'detail': 'شما به هیچ فضای کاری متصل نیستید.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(TenantBrandingSerializer(user.tenant).data)
+
+    def patch(self, request):
+        user = request.user
+        if not user.tenant:
+            return Response(
+                {'detail': 'شما به هیچ فضای کاری متصل نیستید.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        serializer = TenantBrandingSerializer(
+            user.tenant, data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(TenantBrandingSerializer(user.tenant).data)
+
+
+class CurrencyRateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        if not user.tenant:
+            return Response(
+                {'detail': 'شما به هیچ فضای کاری متصل نیستید.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            rate = user.tenant.currency_rate
+        except CurrencyRate.DoesNotExist:
+            return Response({
+                'usd_free': None,
+                'usd_exchange': None,
+                'updated_by': None,
+                'updated_by_name': None,
+                'updated_at': None,
+            })
+        return Response(CurrencyRateSerializer(rate).data)
+
+    def put(self, request):
+        user = request.user
+        if not user.tenant:
+            return Response(
+                {'detail': 'شما به هیچ فضای کاری متصل نیستید.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        serializer = CurrencyRateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        rate, _ = CurrencyRate.objects.update_or_create(
+            tenant=user.tenant,
+            defaults={
+                'usd_free': serializer.validated_data['usd_free'],
+                'usd_exchange': serializer.validated_data['usd_exchange'],
+                'updated_by': user,
+            },
+        )
+        return Response(CurrencyRateSerializer(rate).data)
+
+
+class UserWidgetsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request):
+        widgets = request.data.get('dashboard_widgets')
+        if not isinstance(widgets, dict):
+            return Response(
+                {'detail': 'فرمت نامعتبر است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        user = request.user
+        user.dashboard_widgets = widgets
+        user.save()
+        return Response(UserSerializer(user).data)
+
+
+class IsRoleManager(BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        if user.is_superuser:
+            return True
+        return bool(user.role and user.role.can_manage_roles)
+
+
+class RoleViewSet(viewsets.ModelViewSet):
+    serializer_class = RoleSerializer
+    permission_classes = [IsRoleManager]
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser and not user.tenant_id:
+            return Role.objects.all()
+        if user.tenant_id:
+            return Role.objects.filter(tenant_id=user.tenant_id).order_by('order', 'name')
+        return Role.objects.none()
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        if not user.tenant_id:
+            raise ValidationError('شما به هیچ فضای کاری متصل نیستید.')
+        serializer.save(tenant=user.tenant)
+
+    def perform_destroy(self, instance):
+        if instance.is_system:
+            raise ValidationError('نقش‌های سیستمی قابل حذف نیستند.')
+        instance.delete()

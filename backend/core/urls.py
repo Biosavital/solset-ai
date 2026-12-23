@@ -1,4 +1,5 @@
-from django.urls import path
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
 from core.views import (
     MeView,
     RegisterView,
@@ -8,10 +9,18 @@ from core.views import (
     InvitationLookupView,
     ProfileView,
     ChangePasswordView,
+    TenantBrandingView,
+    CurrencyRateView,
+    UserWidgetsView,
+    RoleViewSet,
 )
+
+router = DefaultRouter()
+router.register('roles', RoleViewSet, basename='role')
 
 urlpatterns = [
     path('me/', MeView.as_view(), name='me'),
+    path('me/widgets/', UserWidgetsView.as_view(), name='me-widgets'),
     path('register/', RegisterView.as_view(), name='register'),
     path('profile/', ProfileView.as_view(), name='profile'),
     path('profile/change-password/', ChangePasswordView.as_view(), name='change-password'),
@@ -19,4 +28,7 @@ urlpatterns = [
     path('invitations/', InvitationListCreateView.as_view(), name='invitations'),
     path('invitations/lookup/', InvitationLookupView.as_view(), name='invitation-lookup'),
     path('invitations/<int:pk>/', InvitationDetailView.as_view(), name='invitation-detail'),
+    path('tenant/branding/', TenantBrandingView.as_view(), name='tenant-branding'),
+    path('currency-rate/', CurrencyRateView.as_view(), name='currency-rate'),
+    path('', include(router.urls)),
 ]

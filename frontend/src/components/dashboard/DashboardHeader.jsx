@@ -7,6 +7,9 @@ export default function DashboardHeader({
   onToggleTheme,
   onLogout,
 }) {
+  const canManageRoles =
+    user?.is_superuser || user?.role_permissions?.can_manage_roles
+
   return (
     <header
       className="shadow-sm"
@@ -40,6 +43,11 @@ export default function DashboardHeader({
               {user.tenant_name && (
                 <div className="text-xs text-white/60">{user.tenant_name}</div>
               )}
+              {user.role_name && (
+                <div className="text-xs text-white/70 mt-0.5">
+                  {user.role_name}
+                </div>
+              )}
             </Link>
           )}
           <button
@@ -49,6 +57,15 @@ export default function DashboardHeader({
           >
             {theme === 'dark' ? '☀️' : '🌙'}
           </button>
+          {canManageRoles && (
+            <Link
+              to="/settings/roles"
+              className="text-sm bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg transition-colors"
+              title="مدیریت نقش‌ها"
+            >
+              ⚙️
+            </Link>
+          )}
           <Link
             to="/team"
             className="text-sm bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg transition-colors"
