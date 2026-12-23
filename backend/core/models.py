@@ -172,3 +172,57 @@ class CurrencyRate(models.Model):
 
     def __str__(self):
         return f"{self.tenant.name} — {self.usd_free} / {self.usd_exchange}"
+
+class Client(models.Model):
+    """کارفرما — جدا از User (تیم)"""
+    tenant = models.ForeignKey(
+        Tenant, on_delete=models.CASCADE,
+        related_name='clients',
+        verbose_name='فضای کاری',
+    )
+    email = models.EmailField(unique=True, verbose_name='ایمیل')
+    password = models.CharField(max_length=128, blank=True, verbose_name='رمز عبور')
+    full_name = models.CharField(max_length=200, verbose_name='نام کامل')
+    company_name = models.CharField(
+        max_length=200, blank=True, verbose_name='نام شرکت'
+    )
+    phone = models.CharField(max_length=20, blank=True, verbose_name='موبایل')
+    position = models.CharField(
+        max_length=100, blank=True, verbose_name='سمت در شرکت کارفرما'
+    )
+    avatar_url = models.URLField(
+        blank=True, default='', verbose_name='آدرس آواتار'
+    )
+    is_active = models.BooleanField(default=False, verbose_name='فعال')
+    email_verified = models.BooleanField(default=False, verbose_name='ایمیل تأیید شده')
+    setup_token = models.CharField(
+        max_length=64, blank=True, default='',
+        verbose_name='کد راه‌اندازی',
+    )
+    setup_token_expires_at = models.DateTimeField(
+        null=True, blank=True, verbose_name='انقضای کد راه‌اندازی'
+    )
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='created_clients',
+        verbose_name='ساخته شده توسط',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_login_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'کارفرما'
+        verbose_name_plural = 'کارفرماها'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.full_name} — {self.email}"
+
+    @property
+    def is_authenticated(self):
+        return True
+
+    @property
+    def is_anonymous(self):
+        return False

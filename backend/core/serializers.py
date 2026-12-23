@@ -2,7 +2,7 @@ from rest_framework import serializers
 from django.utils import timezone
 import uuid
 
-from core.models import User, Tenant, Invitation, CurrencyRate, Role
+from core.models import User, Tenant, Invitation, CurrencyRate, Role, Client
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -207,3 +207,40 @@ class CurrencyRateSerializer(serializers.ModelSerializer):
         if obj.updated_by:
             return obj.updated_by.full_name or obj.updated_by.email
         return '—'
+
+
+# ===== Client (کارفرما) serializers =====
+
+
+class ClientLoginSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        from django.contrib.auth.hashers import check_password
+
+        email = attrs['email'].lower().strip()
+        password = attrs['password']
+
+        try:
+            client = Client.objects.get(email__iexact=email)
+        except Client.DoesNotExist:
+            raise serializers.ValidationError('ایمیل یا رمز نادرست است.')
+
+        if not check_password(password, client.password):
+            raise serializers.ValidationError('ایمیل یا رمز نادرست است.')
+
+        if not client.is_active:
+            raise serializers.ValidationError('حساب شما فعال نیست.')
+
+        attrs['client'] = client
+        return attrs
+
+
+class ClientSelfSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Client
+        fields = [
+            'id', 'email', 'full_name', 'company_name',
+            'phone', 'position', 'avatar_url',
+        ]

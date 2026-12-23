@@ -13,6 +13,8 @@ from core.views import (
     CurrencyRateView,
     UserWidgetsView,
     RoleViewSet,
+    ClientTokenObtainView,
+    PortalMeView,
 )
 
 router = DefaultRouter()
@@ -30,5 +32,10 @@ urlpatterns = [
     path('invitations/<int:pk>/', InvitationDetailView.as_view(), name='invitation-detail'),
     path('tenant/branding/', TenantBrandingView.as_view(), name='tenant-branding'),
     path('currency-rate/', CurrencyRateView.as_view(), name='currency-rate'),
+
+    # Client (کارفرما) endpoints
+    path('client/token/', ClientTokenObtainView.as_view(), name='client-token'),
+    path('portal/me/', PortalMeView.as_view(), name='portal-me'),
+
     path('', include(router.urls)),
 ]

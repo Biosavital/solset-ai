@@ -10,7 +10,8 @@ from rest_framework import status, generics, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from core.models import User, Tenant, Invitation, CurrencyRate, Role
+from core.models import User, Tenant, Invitation, CurrencyRate, Role, Client
+from core.client_auth import create_client_tokens, IsClient
 from core.serializers import (
     UserSerializer,
     RegisterSerializer,
@@ -20,6 +21,8 @@ from core.serializers import (
     TenantBrandingSerializer,
     CurrencyRateSerializer,
     RoleSerializer,
+    ClientLoginSerializer,
+    ClientSelfSerializer,
 )
 
 
@@ -292,3 +295,32 @@ class RoleViewSet(viewsets.ModelViewSet):
         if instance.is_system:
             raise ValidationError('نقش‌های سیستمی قابل حذف نیستند.')
         instance.delete()
+
+
+# ===== Client (کارفرما) endpoints =====
+
+
+class ClientTokenObtainView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = ClientLoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        client = serializer.validated_data['client']
+
+        tokens = create_client_tokens(client)
+        client.last_login_at = timezone.now()
+        client.save(update_fields=['last_login_at'])
+
+        return Response({
+            'access': tokens['access'],
+            'refresh': tokens['refresh'],
+            'client': ClientSelfSerializer(client).data,
+        })
+
+
+class PortalMeView(APIView):
+    permission_classes = [IsClient]
+
+    def get(self, request):
+        return Response(ClientSelfSerializer(request._client).data)
