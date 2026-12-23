@@ -2,7 +2,7 @@ from rest_framework import serializers
 from django.utils import timezone
 import uuid
 
-from core.models import User, Tenant, Invitation, CurrencyRate, Role, Client
+from core.models import User, Tenant, Invitation, CurrencyRate, Role, Client, AuditLog
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -188,7 +188,7 @@ class RoleSerializer(serializers.ModelSerializer):
 class TenantBrandingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tenant
-        fields = ['id', 'name', 'primary_color', 'logo_url', 'tagline']
+        fields = ['id', 'name', 'primary_color', 'logo_url', 'tagline', 'code']
         read_only_fields = ['id', 'name']
 
 
@@ -210,6 +210,15 @@ class CurrencyRateSerializer(serializers.ModelSerializer):
 
 
 # ===== Client (کارفرما) serializers =====
+
+
+class ClientSelfSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Client
+        fields = [
+            'id', 'email', 'full_name', 'company_name',
+            'phone', 'position', 'avatar_url',
+        ]
 
 
 class ClientLoginSerializer(serializers.Serializer):
@@ -237,10 +246,61 @@ class ClientLoginSerializer(serializers.Serializer):
         return attrs
 
 
-class ClientSelfSerializer(serializers.ModelSerializer):
+class ClientAdminSerializer(serializers.ModelSerializer):
     class Meta:
         model = Client
         fields = [
             'id', 'email', 'full_name', 'company_name',
             'phone', 'position', 'avatar_url',
+            'is_active', 'email_verified',
+            'setup_token',
+            'created_at', 'last_login_at',
         ]
+        read_only_fields = [
+            'id', 'is_active', 'email_verified',
+            'setup_token', 'created_at', 'last_login_at',
+        ]
+
+    def validate_email(self, value):
+        qs = Client.objects.filter(email__iexact=value)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError(
+                'این ایمیل قبلاً برای کارفرمای دیگری ثبت شده است.'
+            )
+        return value
+
+
+class ClientSetupSerializer(serializers.Serializer):
+    token = serializers.CharField()
+    password = serializers.CharField(write_only=True, min_length=8)
+
+
+# ===== AuditLog =====
+
+
+class AuditLogSerializer(serializers.ModelSerializer):
+    action_display = serializers.CharField(
+        source='get_action_display', read_only=True
+    )
+    actor_type_display = serializers.CharField(
+        source='get_actor_type_display', read_only=True
+    )
+    classification_display = serializers.CharField(
+        source='get_classification_display', read_only=True
+    )
+
+    class Meta:
+        model = AuditLog
+        fields = [
+            'id', 'tenant',
+            'actor_type', 'actor_type_display',
+            'actor_id', 'actor_email',
+            'action', 'action_display',
+            'model_name', 'object_id', 'object_code',
+            'classification', 'classification_display',
+            'changes', 'ip_address', 'user_agent',
+            'created_at',
+        ]
+        read_only_fields = fields

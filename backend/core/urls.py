@@ -15,10 +15,16 @@ from core.views import (
     RoleViewSet,
     ClientTokenObtainView,
     PortalMeView,
+    ClientViewSet,
+    ClientSetupVerifyView,
+    ClientSetupView,
+    AuditLogViewSet,
 )
 
 router = DefaultRouter()
 router.register('roles', RoleViewSet, basename='role')
+router.register('clients', ClientViewSet, basename='client-admin')
+router.register('audit-logs', AuditLogViewSet, basename='audit-log')
 
 urlpatterns = [
     path('me/', MeView.as_view(), name='me'),
@@ -33,8 +39,10 @@ urlpatterns = [
     path('tenant/branding/', TenantBrandingView.as_view(), name='tenant-branding'),
     path('currency-rate/', CurrencyRateView.as_view(), name='currency-rate'),
 
-    # Client (کارفرما) endpoints
+    # Client (کارفرما)
     path('client/token/', ClientTokenObtainView.as_view(), name='client-token'),
+    path('client/setup/verify/', ClientSetupVerifyView.as_view(), name='client-setup-verify'),
+    path('client/setup/', ClientSetupView.as_view(), name='client-setup'),
     path('portal/me/', PortalMeView.as_view(), name='portal-me'),
 
     path('', include(router.urls)),

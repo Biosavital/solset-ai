@@ -26,14 +26,24 @@ class Lead(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
         null=True, blank=True, related_name='leads',
     )
-
     client = models.ForeignKey(
         'core.Client', on_delete=models.SET_NULL,
         null=True, blank=True,
         related_name='leads',
         verbose_name='کارفرما',
     )
-
+    contract_number = models.CharField(
+        max_length=100, blank=True, verbose_name='شماره قرارداد'
+    )
+    progress_percent = models.PositiveSmallIntegerField(
+        default=0, verbose_name='درصد پیشرفت'
+    )
+    start_date = models.DateField(
+        null=True, blank=True, verbose_name='تاریخ شروع'
+    )
+    end_date = models.DateField(
+        null=True, blank=True, verbose_name='تاریخ پایان'
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -70,6 +80,9 @@ class Activity(models.Model):
         verbose_name='تاریخ سررسید',
     )
     is_done = models.BooleanField(default=False, verbose_name='انجام شده')
+    is_visible_to_client = models.BooleanField(
+        default=False, verbose_name='قابل مشاهده برای کارفرما'
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
         null=True, blank=True, related_name='activities',

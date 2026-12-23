@@ -9,8 +9,10 @@ from rest_framework.permissions import IsAuthenticated, AllowAny, BasePermission
 from rest_framework import status, generics, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView
 
-from core.models import User, Tenant, Invitation, CurrencyRate, Role, Client
+from core.models import User, Tenant, Invitation, CurrencyRate, Role, Client, AuditLog
+from core.audit import log_audit
 from core.client_auth import create_client_tokens, IsClient
 from core.serializers import (
     UserSerializer,
@@ -23,6 +25,9 @@ from core.serializers import (
     RoleSerializer,
     ClientLoginSerializer,
     ClientSelfSerializer,
+    ClientAdminSerializer,
+    ClientSetupSerializer,
+    AuditLogSerializer,
 )
 
 
@@ -312,6 +317,19 @@ class ClientTokenObtainView(APIView):
         client.last_login_at = timezone.now()
         client.save(update_fields=['last_login_at'])
 
+        log_audit(
+            request=request,
+            action='login',
+            model_name='Client',
+            object_id=client.id,
+            object_code=client.email,
+            classification='internal',
+            actor_type='client',
+            actor_id=client.id,
+            actor_email=client.email,
+            tenant=client.tenant,
+        )
+
         return Response({
             'access': tokens['access'],
             'refresh': tokens['refresh'],
@@ -324,3 +342,199 @@ class PortalMeView(APIView):
 
     def get(self, request):
         return Response(ClientSelfSerializer(request._client).data)
+
+
+# ===== Client CRUD توسط admin + Setup flow =====
+
+
+class IsClientManager(BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        if user.is_superuser:
+            return True
+        return bool(user.role and user.role.can_invite_client)
+
+
+class ClientViewSet(viewsets.ModelViewSet):
+    serializer_class = ClientAdminSerializer
+    permission_classes = [IsClientManager]
+
+    def get_queryset(self):
+        user = self.request.user
+        if not user.tenant_id:
+            return Client.objects.none()
+        return Client.objects.filter(
+            tenant_id=user.tenant_id
+        ).order_by('-created_at')
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        if not user.tenant_id:
+            raise ValidationError('شما به هیچ فضای کاری متصل نیستید.')
+
+        code = secrets.token_urlsafe(32)
+        while Client.objects.filter(setup_token=code).exists():
+            code = secrets.token_urlsafe(32)
+
+        serializer.save(
+            tenant=user.tenant,
+            created_by=user,
+            password='',
+            is_active=False,
+            email_verified=False,
+            setup_token=code,
+            setup_token_expires_at=timezone.now() + timedelta(days=7),
+        )
+
+
+class ClientSetupVerifyView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        token = (request.query_params.get('token') or '').strip()
+        if not token:
+            return Response(
+                {'detail': 'کد راه‌اندازی ارسال نشده است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            client = Client.objects.get(setup_token=token)
+        except Client.DoesNotExist:
+            return Response(
+                {'detail': 'کد راه‌اندازی نامعتبر است.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if client.is_active:
+            return Response(
+                {'detail': 'این حساب قبلاً فعال شده است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if (
+            client.setup_token_expires_at
+            and client.setup_token_expires_at < timezone.now()
+        ):
+            return Response(
+                {'detail': 'این کد راه‌اندازی منقضی شده است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response({
+            'email': client.email,
+            'full_name': client.full_name,
+            'company_name': client.company_name,
+        })
+
+
+class ClientSetupView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = ClientSetupSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        token = serializer.validated_data['token'].strip()
+        password = serializer.validated_data['password']
+
+        try:
+            client = Client.objects.get(setup_token=token)
+        except Client.DoesNotExist:
+            return Response(
+                {'detail': 'کد راه‌اندازی نامعتبر است.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if client.is_active:
+            return Response(
+                {'detail': 'این حساب قبلاً فعال شده است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if (
+            client.setup_token_expires_at
+            and client.setup_token_expires_at < timezone.now()
+        ):
+            return Response(
+                {'detail': 'این کد راه‌اندازی منقضی شده است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        from django.contrib.auth.hashers import make_password
+
+        client.password = make_password(password)
+        client.is_active = True
+        client.email_verified = True
+        client.setup_token = ''
+        client.setup_token_expires_at = None
+        client.save()
+
+        tokens = create_client_tokens(client)
+        return Response({
+            'detail': 'حساب شما فعال شد.',
+            'access': tokens['access'],
+            'refresh': tokens['refresh'],
+            'client': ClientSelfSerializer(client).data,
+        })
+
+
+# ===== AuditLog =====
+
+
+class IsAuditViewer(BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        if user.is_superuser:
+            return True
+        return bool(user.role and user.role.can_view_audit_log)
+
+
+class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = AuditLogSerializer
+    permission_classes = [IsAuditViewer]
+
+    def get_queryset(self):
+        user = self.request.user
+        if not user.tenant_id:
+            return AuditLog.objects.none()
+        qs = AuditLog.objects.filter(tenant_id=user.tenant_id)
+
+        model_filter = self.request.query_params.get('model')
+        if model_filter:
+            qs = qs.filter(model_name=model_filter)
+
+        action_filter = self.request.query_params.get('action')
+        if action_filter:
+            qs = qs.filter(action=action_filter)
+
+        return qs.order_by('-created_at')
+
+
+class UserTokenObtainPairView(TokenObtainPairView):
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        if response.status_code == 200:
+            email = (request.data.get('email') or '').lower().strip()
+            if email:
+                try:
+                    user = User.objects.get(email__iexact=email)
+                    log_audit(
+                        request=request,
+                        action='login',
+                        model_name='User',
+                        object_id=user.id,
+                        object_code=user.email,
+                        classification='internal',
+                        actor_type='user',
+                        actor_id=user.id,
+                        actor_email=user.email,
+                        tenant=user.tenant,
+                    )
+                except User.DoesNotExist:
+                    pass
+        return response

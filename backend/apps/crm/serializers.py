@@ -3,7 +3,12 @@ from apps.crm.models import Lead, Activity
 
 
 class LeadSerializer(serializers.ModelSerializer):
-    tenant_name = serializers.CharField(source='tenant.name', read_only=True, allow_null=True)
+    tenant_name = serializers.CharField(
+        source='tenant.name', read_only=True, allow_null=True
+    )
+    client_name = serializers.CharField(
+        source='client.full_name', read_only=True, allow_null=True
+    )
 
     class Meta:
         model = Lead
@@ -11,9 +16,14 @@ class LeadSerializer(serializers.ModelSerializer):
             'id', 'title', 'contact_name', 'phone',
             'source', 'status', 'notes', 'owner',
             'tenant', 'tenant_name',
+            'client', 'client_name',
+            'contract_number', 'progress_percent',
+            'start_date', 'end_date',
             'created_at', 'updated_at',
         ]
-        read_only_fields = ['id', 'owner', 'tenant', 'created_at', 'updated_at']
+        read_only_fields = [
+            'id', 'owner', 'tenant', 'created_at', 'updated_at',
+        ]
 
 
 class ActivitySerializer(serializers.ModelSerializer):
@@ -29,6 +39,7 @@ class ActivitySerializer(serializers.ModelSerializer):
             'id', 'lead', 'lead_title',
             'activity_type', 'activity_type_display',
             'description', 'due_date', 'is_done',
+            'is_visible_to_client',
             'created_by', 'created_by_name', 'created_at',
         ]
         read_only_fields = ['id', 'lead', 'created_by', 'created_at']
