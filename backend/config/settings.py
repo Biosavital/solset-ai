@@ -44,6 +44,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'core.middleware.AuditRequestMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -110,8 +111,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # DRF
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'core.client_auth.ClientJWTAuthentication',
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'core.auth.AuditableClientJWTAuthentication',
+        'core.auth.AuditableJWTAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
