@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import api from '../api/client'
 import { useTheme } from '../hooks/useTheme'
+import { useBranding } from '../hooks/useBranding'
 import { StatusBarChart, Last7DaysChart, ConversionRate } from '../components/Charts'
 
 const STATUS_LABELS = {
@@ -51,6 +52,7 @@ export default function Dashboard() {
 
   const navigate = useNavigate()
   const { theme, toggleTheme } = useTheme()
+  const branding = useBranding()
 
   async function loadLeads() {
     const params = new URLSearchParams()
@@ -337,20 +339,40 @@ export default function Dashboard() {
       className="min-h-screen bg-slate-100 dark:bg-slate-900 transition-colors"
       dir="rtl"
     >
-      <header className="bg-white dark:bg-slate-800 shadow-sm">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-            Solset AI
-          </h1>
-          <div className="flex items-center gap-4">
+      {/* ⬇️ هدر بوردویی با لوگو */}
+      <header
+        className="shadow-sm"
+        style={{ backgroundColor: branding.primary_color || '#7F1734' }}
+      >
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+          <Link to="/dashboard" className="flex items-center gap-3 min-w-0">
+            {branding.logo_url ? (
+              <img
+                src={branding.logo_url}
+                alt={branding.name}
+                className="h-12 object-contain"
+              />
+            ) : (
+              <div className="text-white">
+                <div className="text-lg font-bold">{branding.name}</div>
+                {branding.tagline && (
+                  <div className="text-xs text-white/70">
+                    {branding.tagline}
+                  </div>
+                )}
+              </div>
+            )}
+          </Link>
+
+          <div className="flex items-center gap-2 md:gap-3">
             {user && (
               <Link
                 to="/profile"
-                className="text-sm text-slate-600 dark:text-slate-300 text-left hover:text-blue-600 dark:hover:text-blue-400"
+                className="text-sm text-white text-left hover:text-white/80 hidden sm:block"
               >
                 <div dir="ltr">{user.full_name || user.email}</div>
                 {user.tenant_name && (
-                  <div className="text-xs text-slate-400 dark:text-slate-500">
+                  <div className="text-xs text-white/60">
                     {user.tenant_name}
                   </div>
                 )}
@@ -358,20 +380,20 @@ export default function Dashboard() {
             )}
             <button
               onClick={toggleTheme}
-              className="text-sm bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg"
+              className="text-sm bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg transition-colors"
               title={theme === 'dark' ? 'حالت روشن' : 'حالت تیره'}
             >
               {theme === 'dark' ? '☀️' : '🌙'}
             </button>
             <Link
               to="/team"
-              className="text-sm bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg"
+              className="text-sm bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg transition-colors"
             >
               تیم
             </Link>
             <button
               onClick={logout}
-              className="text-sm bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg"
+              className="text-sm bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg transition-colors"
             >
               خروج
             </button>
@@ -606,7 +628,7 @@ export default function Dashboard() {
                   setPage(1)
                 }}
                 placeholder="جستجو در عنوان، نام، موبایل..."
-                className="px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-56"
+                className="px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand)] w-56"
               />
               <select
                 value={statusFilter}
@@ -614,7 +636,7 @@ export default function Dashboard() {
                   setStatusFilter(e.target.value)
                   setPage(1)
                 }}
-                className="px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
               >
                 <option value="all">همه وضعیت‌ها</option>
                 <option value="new">جدید</option>
@@ -630,7 +652,8 @@ export default function Dashboard() {
               </button>
               <button
                 onClick={openCreateModal}
-                className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+                className="text-white text-sm font-medium px-4 py-2 rounded-lg transition-all hover:brightness-90"
+                style={{ backgroundColor: 'var(--brand)' }}
               >
                 + افزودن سرنخ
               </button>
@@ -791,7 +814,7 @@ export default function Dashboard() {
                   type="text"
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
                   required
                 />
               </div>
@@ -807,7 +830,7 @@ export default function Dashboard() {
                     onChange={(e) =>
                       setForm({ ...form, contact_name: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
                     required
                   />
                 </div>
@@ -820,7 +843,7 @@ export default function Dashboard() {
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     dir="ltr"
-                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-left"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--brand)] text-left"
                     required
                   />
                 </div>
@@ -837,7 +860,7 @@ export default function Dashboard() {
                     onChange={(e) =>
                       setForm({ ...form, source: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
                     placeholder="مثلاً اینستاگرام"
                   />
                 </div>
@@ -850,7 +873,7 @@ export default function Dashboard() {
                     onChange={(e) =>
                       setForm({ ...form, status: e.target.value })
                     }
-                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
                   >
                     <option value="new">جدید</option>
                     <option value="contacted">تماس گرفته</option>
@@ -868,7 +891,7 @@ export default function Dashboard() {
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                   rows={3}
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--brand)]"
                 />
               </div>
 
@@ -890,7 +913,8 @@ export default function Dashboard() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white text-sm font-medium"
+                  className="px-4 py-2 rounded-lg text-white text-sm font-medium transition-all hover:brightness-90 disabled:opacity-50"
+                  style={{ backgroundColor: 'var(--brand)' }}
                 >
                   {saving
                     ? 'در حال ذخیره...'

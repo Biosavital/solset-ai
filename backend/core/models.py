@@ -4,8 +4,14 @@ from django.utils import timezone
 
 
 class Tenant(models.Model):
-    """فضای کاری — ساده در این مرحله"""
     name = models.CharField(max_length=200, verbose_name='نام شرکت')
+    primary_color = models.CharField(
+        max_length=7, default='#7F1734', verbose_name='رنگ اصلی'
+    )
+    logo_url = models.URLField(blank=True, default='', verbose_name='آدرس لوگو')
+    tagline = models.CharField(
+        max_length=200, blank=True, default='', verbose_name='شعار'
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -27,6 +33,10 @@ class User(AbstractUser):
         related_name='users',
         verbose_name='فضای کاری',
     )
+    dashboard_widgets = models.JSONField(
+        default=dict, blank=True,
+        verbose_name='ویجت‌های داشبورد',
+    )
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username']
@@ -37,6 +47,8 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+
 class Invitation(models.Model):
     tenant = models.ForeignKey(
         Tenant, on_delete=models.CASCADE,
@@ -75,3 +87,28 @@ class Invitation(models.Model):
         if self.expires_at and timezone.now() > self.expires_at:
             return False
         return True
+
+
+class CurrencyRate(models.Model):
+    tenant = models.OneToOneField(
+        Tenant, on_delete=models.CASCADE, related_name='currency_rate'
+    )
+    usd_free = models.PositiveBigIntegerField(
+        verbose_name='دلار بازار آزاد (تومان)'
+    )
+    usd_exchange = models.PositiveBigIntegerField(
+        verbose_name='دلار مرکز مبادله (تومان)'
+    )
+    updated_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='currency_updates',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'نرخ ارز'
+        verbose_name_plural = 'نرخ‌های ارز'
+
+    def __str__(self):
+        return f"{self.tenant.name} — {self.usd_free} / {self.usd_exchange}"
