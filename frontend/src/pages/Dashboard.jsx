@@ -34,6 +34,7 @@ export default function Dashboard() {
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [taskTab, setTaskTab] = useState('all')
 
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -281,8 +282,17 @@ export default function Dashboard() {
     return base
   }, [allLeads])
 
-  const sortedTasks = useMemo(() => {
-    return [...tasks].sort((a, b) => {
+  const { overdueTasks, todayTasks, thisWeekTasks, sortedTasks } = useMemo(() => {
+    const now = new Date()
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const todayEnd = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000)
+    const weekEnd = new Date(todayStart.getTime() + 7 * 24 * 60 * 60 * 1000)
+
+    const overdue = []
+    const today = []
+    const thisWeek = []
+
+    const sorted = [...tasks].sort((a, b) => {
       if (a.due_date && b.due_date) {
         return new Date(a.due_date) - new Date(b.due_date)
       }
@@ -290,7 +300,29 @@ export default function Dashboard() {
       if (b.due_date) return 1
       return new Date(b.created_at) - new Date(a.created_at)
     })
+
+    for (const t of sorted) {
+      if (!t.due_date) continue
+      const due = new Date(t.due_date)
+      if (due < now) overdue.push(t)
+      else if (due < todayEnd) today.push(t)
+      else if (due < weekEnd) thisWeek.push(t)
+    }
+
+    return {
+      overdueTasks: overdue,
+      todayTasks: today,
+      thisWeekTasks: thisWeek,
+      sortedTasks: sorted,
+    }
   }, [tasks])
+
+  const visibleTasks = useMemo(() => {
+    if (taskTab === 'overdue') return overdueTasks
+    if (taskTab === 'today') return todayTasks
+    if (taskTab === 'week') return thisWeekTasks
+    return sortedTasks
+  }, [taskTab, sortedTasks, overdueTasks, todayTasks, thisWeekTasks])
 
   if (loading) {
     return (
@@ -405,70 +437,156 @@ export default function Dashboard() {
           <ConversionRate leads={allLeads} />
         </div>
 
+        {/* Overdue alert banner */}
+        {overdueTasks.length > 0 && (
+          <div className="bg-red-50 dark:bg-red-900/30 border-2 border-red-300 dark:border-red-700 rounded-xl p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="text-2xl">⚠️</span>
+              <div>
+                <div className="font-semibold text-red-700 dark:text-red-300">
+                  {overdueTasks.length} پیگیری عقب‌افتاده داری!
+                </div>
+                <div className="text-xs text-red-600 dark:text-red-400">
+                  سررسید این پیگیری‌ها گذشته است.
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={() => setTaskTab('overdue')}
+              className="bg-red-600 hover:bg-red-700 text-white text-sm font-medium px-3 py-1.5 rounded-lg shrink-0"
+            >
+              مشاهده
+            </button>
+          </div>
+        )}
+
         {/* Open Follow-ups widget */}
         {sortedTasks.length > 0 && (
           <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
-              🔔 پیگیری‌های باز ({sortedTasks.length})
-            </h2>
-            <div className="space-y-2">
-              {sortedTasks.slice(0, 5).map((task) => {
-                const isOverdue =
-                  task.due_date && new Date(task.due_date) < new Date()
-                return (
-                  <div
-                    key={task.id}
-                    className={`flex items-center justify-between gap-3 p-3 border rounded-lg ${
-                      isOverdue
-                        ? 'border-red-300 dark:border-red-700 bg-red-50/50 dark:bg-red-900/20'
-                        : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50'
-                    }`}
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Link
-                          to={`/leads/${task.lead}`}
-                          className="font-medium text-blue-600 dark:text-blue-400 hover:underline text-sm"
-                        >
-                          {task.lead_title}
-                        </Link>
-                        {isOverdue && (
-                          <span className="text-xs bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-full">
-                            عقب‌افتاده
-                          </span>
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2 flex-wrap">
+                🔔 پیگیری‌های باز ({sortedTasks.length})
+                {overdueTasks.length > 0 && (
+                  <span className="text-xs bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-full">
+                    {overdueTasks.length} عقب‌افتاده
+                  </span>
+                )}
+              </h2>
+
+              <div className="flex flex-wrap gap-1 text-xs">
+                <button
+                  onClick={() => setTaskTab('all')}
+                  className={`px-3 py-1.5 rounded-lg ${
+                    taskTab === 'all'
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                  }`}
+                >
+                  همه ({sortedTasks.length})
+                </button>
+                <button
+                  onClick={() => setTaskTab('overdue')}
+                  className={`px-3 py-1.5 rounded-lg ${
+                    taskTab === 'overdue'
+                      ? 'bg-red-600 text-white'
+                      : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                  }`}
+                >
+                  عقب‌افتاده ({overdueTasks.length})
+                </button>
+                <button
+                  onClick={() => setTaskTab('today')}
+                  className={`px-3 py-1.5 rounded-lg ${
+                    taskTab === 'today'
+                      ? 'bg-orange-600 text-white'
+                      : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                  }`}
+                >
+                  امروز ({todayTasks.length})
+                </button>
+                <button
+                  onClick={() => setTaskTab('week')}
+                  className={`px-3 py-1.5 rounded-lg ${
+                    taskTab === 'week'
+                      ? 'bg-yellow-600 text-white'
+                      : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                  }`}
+                >
+                  این هفته ({thisWeekTasks.length})
+                </button>
+              </div>
+            </div>
+
+            {visibleTasks.length === 0 ? (
+              <p className="text-slate-500 dark:text-slate-400 text-center py-6 text-sm">
+                {taskTab === 'overdue'
+                  ? 'هیچ پیگیری عقب‌افتاده‌ای نداری ✅'
+                  : taskTab === 'today'
+                  ? 'پیگیری برای امروز نداری'
+                  : taskTab === 'week'
+                  ? 'پیگیری برای این هفته نداری'
+                  : 'پیگیری بازی نداری'}
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {visibleTasks.slice(0, 10).map((task) => {
+                  const isOverdue =
+                    task.due_date && new Date(task.due_date) < new Date()
+                  return (
+                    <div
+                      key={task.id}
+                      className={`flex items-center justify-between gap-3 p-3 border rounded-lg ${
+                        isOverdue
+                          ? 'border-red-300 dark:border-red-700 bg-red-50/50 dark:bg-red-900/20'
+                          : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50'
+                      }`}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Link
+                            to={`/leads/${task.lead}`}
+                            className="font-medium text-blue-600 dark:text-blue-400 hover:underline text-sm"
+                          >
+                            {task.lead_title}
+                          </Link>
+                          {isOverdue && (
+                            <span className="text-xs bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-full">
+                              عقب‌افتاده
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 truncate">
+                          {task.description}
+                        </div>
+                        {task.due_date && (
+                          <div
+                            className={`text-xs mt-1 ${
+                              isOverdue
+                                ? 'text-red-600 dark:text-red-400 font-medium'
+                                : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            سررسید:{' '}
+                            {new Date(task.due_date).toLocaleString('fa-IR')}
+                          </div>
                         )}
                       </div>
-                      <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 truncate">
-                        {task.description}
-                      </div>
-                      {task.due_date && (
-                        <div
-                          className={`text-xs mt-1 ${
-                            isOverdue
-                              ? 'text-red-600 dark:text-red-400 font-medium'
-                              : 'text-slate-500 dark:text-slate-400'
-                          }`}
-                        >
-                          سررسید:{' '}
-                          {new Date(task.due_date).toLocaleString('fa-IR')}
-                        </div>
-                      )}
+                      <button
+                        onClick={() => completeTask(task.id)}
+                        className="text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg shrink-0"
+                      >
+                        انجام شد
+                      </button>
                     </div>
-                    <button
-                      onClick={() => completeTask(task.id)}
-                      className="text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg shrink-0"
-                    >
-                      انجام شد
-                    </button>
+                  )
+                })}
+                {visibleTasks.length > 10 && (
+                  <div className="text-xs text-slate-500 dark:text-slate-400 text-center pt-2">
+                    و {visibleTasks.length - 10} پیگیری دیگر...
                   </div>
-                )
-              })}
-              {sortedTasks.length > 5 && (
-                <div className="text-xs text-slate-500 dark:text-slate-400 text-center pt-2">
-                  و {sortedTasks.length - 5} پیگیری دیگر...
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
