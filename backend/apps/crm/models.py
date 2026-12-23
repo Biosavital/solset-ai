@@ -120,3 +120,48 @@ class Activity(models.Model):
 
     def __str__(self):
         return f"{self.get_activity_type_display()} - {self.lead.title}"
+
+
+class ProjectLog(models.Model):
+    LOG_TYPE_CHOICES = [
+        ('correspondence', 'مکاتبه'),
+        ('daily_report', 'گزارش روزانه'),
+        ('event', 'رویداد'),
+        ('meeting', 'جلسه'),
+        ('decision', 'تصمیم'),
+    ]
+
+    lead = models.ForeignKey(
+        Lead, on_delete=models.CASCADE,
+        related_name='logs',
+        verbose_name='پروژه',
+    )
+    log_type = models.CharField(
+        max_length=20, choices=LOG_TYPE_CHOICES, default='event',
+        verbose_name='نوع رویداد',
+    )
+    title = models.CharField(max_length=200, verbose_name='عنوان')
+    description = models.TextField(verbose_name='توضیحات')
+    log_date = models.DateField(verbose_name='تاریخ رویداد')
+    file_url = models.URLField(
+        blank=True, default='',
+        verbose_name='لینک فایل (اختیاری)',
+    )
+    is_visible_to_client = models.BooleanField(
+        default=True, verbose_name='قابل مشاهده برای کارفرما'
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='project_logs',
+        verbose_name='ثبت‌کننده',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'رویداد پروژه'
+        verbose_name_plural = 'رویدادهای پروژه'
+        ordering = ['-log_date', '-created_at']
+
+    def __str__(self):
+        return f"{self.get_log_type_display()} - {self.title}"

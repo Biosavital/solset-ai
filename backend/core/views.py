@@ -13,8 +13,12 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from core.models import User, Tenant, Invitation, CurrencyRate, Role, Client, AuditLog
 
-from apps.crm.models import Lead, Activity
-from apps.crm.serializers import PortalLeadSerializer, PortalActivitySerializer
+from apps.crm.models import Lead, Activity, ProjectLog
+from apps.crm.serializers import (
+    PortalLeadSerializer,
+    PortalActivitySerializer,
+    PortalProjectLogSerializer,
+)
 
 from core.audit import log_audit
 from core.client_auth import create_client_tokens, IsClient
@@ -345,8 +349,13 @@ class PortalMeView(APIView):
     permission_classes = [IsClient]
 
     def get(self, request):
-        return Response(ClientSelfSerializer(request._client).data)
-
+        client = request._client
+        data = dict(ClientSelfSerializer(client).data)
+        if client.tenant:
+            data['tenant_branding'] = TenantBrandingSerializer(client.tenant).data
+        else:
+            data['tenant_branding'] = None
+        return Response(data)
 
 # ===== Client CRUD توسط admin + Setup flow =====
 
@@ -577,3 +586,17 @@ class PortalLeadActivitiesView(generics.ListAPIView):
             lead__client=client,
             is_visible_to_client=True,
         ).order_by('-created_at')
+
+class PortalLeadLogsView(generics.ListAPIView):
+    """رویدادها/مکاتبات قابل‌مشاهده برای کارفرما"""
+    serializer_class = PortalProjectLogSerializer
+    permission_classes = [IsClient]
+
+    def get_queryset(self):
+        client = self.request._client
+        code = self.kwargs['code']
+        return ProjectLog.objects.filter(
+            lead__code=code,
+            lead__client=client,
+            is_visible_to_client=True,
+        ).order_by('-log_date', '-created_at')

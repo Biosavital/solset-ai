@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from apps.crm.models import Lead, Activity
+from apps.crm.models import Lead, Activity, ProjectLog
 
 
 class LeadSerializer(serializers.ModelSerializer):
@@ -50,7 +50,30 @@ class ActivitySerializer(serializers.ModelSerializer):
         return 'نامشخص'
 
 
-# ===== Portal serializers (برای کارفرما) =====
+class ProjectLogSerializer(serializers.ModelSerializer):
+    created_by_name = serializers.SerializerMethodField()
+    log_type_display = serializers.CharField(
+        source='get_log_type_display', read_only=True
+    )
+
+    class Meta:
+        model = ProjectLog
+        fields = [
+            'id', 'lead', 'log_type', 'log_type_display',
+            'title', 'description', 'log_date', 'file_url',
+            'is_visible_to_client',
+            'created_by', 'created_by_name',
+            'created_at', 'updated_at',
+        ]
+        read_only_fields = ['id', 'lead', 'created_by', 'created_at', 'updated_at']
+
+    def get_created_by_name(self, obj):
+        if obj.created_by:
+            return obj.created_by.full_name or obj.created_by.email
+        return 'نامشخص'
+
+
+# ===== Portal serializers =====
 
 
 class PortalLeadSerializer(serializers.ModelSerializer):
@@ -75,5 +98,20 @@ class PortalActivitySerializer(serializers.ModelSerializer):
         fields = [
             'id', 'activity_type', 'activity_type_display',
             'description', 'due_date', 'is_done', 'created_at',
+        ]
+        read_only_fields = fields
+
+
+class PortalProjectLogSerializer(serializers.ModelSerializer):
+    log_type_display = serializers.CharField(
+        source='get_log_type_display', read_only=True
+    )
+
+    class Meta:
+        model = ProjectLog
+        fields = [
+            'id', 'log_type', 'log_type_display',
+            'title', 'description', 'log_date', 'file_url',
+            'created_at',
         ]
         read_only_fields = fields

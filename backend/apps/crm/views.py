@@ -4,8 +4,12 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.db.models import Q
 
-from apps.crm.models import Lead, Activity
-from apps.crm.serializers import LeadSerializer, ActivitySerializer
+from apps.crm.models import Lead, Activity, ProjectLog
+from apps.crm.serializers import (
+    LeadSerializer,
+    ActivitySerializer,
+    ProjectLogSerializer,
+)
 
 
 class LeadViewSet(viewsets.ModelViewSet):
@@ -21,22 +25,20 @@ class LeadViewSet(viewsets.ModelViewSet):
         else:
             return Lead.objects.none()
 
-        # Filter by status
         status_filter = self.request.query_params.get('status')
         if status_filter and status_filter != 'all':
             qs = qs.filter(status=status_filter)
 
-        # Search
         search = self.request.query_params.get('search')
         if search:
             qs = qs.filter(
                 Q(title__icontains=search) |
                 Q(contact_name__icontains=search) |
                 Q(phone__icontains=search) |
-                Q(source__icontains=search)
+                Q(source__icontains=search) |
+                Q(code__icontains=search)
             )
 
-        # Ordering
         ordering = self.request.query_params.get('ordering', '-created_at')
         allowed_fields = {
             'title', '-title',
@@ -69,6 +71,17 @@ class LeadViewSet(viewsets.ModelViewSet):
         serializer.save(lead=lead, created_by=request.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+    @action(detail=True, methods=['get', 'post'])
+    def logs(self, request, pk=None):
+        lead = self.get_object()
+        if request.method == 'GET':
+            qs = lead.logs.all()
+            return Response(ProjectLogSerializer(qs, many=True).data)
+        serializer = ProjectLogSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(lead=lead, created_by=request.user)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
 
 class ActivityViewSet(viewsets.ModelViewSet):
     serializer_class = ActivitySerializer
@@ -90,3 +103,17 @@ class ActivityViewSet(viewsets.ModelViewSet):
             elif is_done.lower() == 'false':
                 qs = qs.filter(is_done=False)
         return qs
+
+
+class ProjectLogViewSet(viewsets.ModelViewSet):
+    serializer_class = ProjectLogSerializer
+    permission_classes = [IsAuthenticated]
+    http_method_names = ['get', 'patch', 'delete', 'head', 'options']
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser:
+            return ProjectLog.objects.all()
+        if user.tenant_id:
+            return ProjectLog.objects.filter(lead__tenant_id=user.tenant_id)
+        return ProjectLog.objects.none()
