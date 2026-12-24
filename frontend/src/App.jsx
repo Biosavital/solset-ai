@@ -9,6 +9,8 @@ import Profile from './pages/Profile'
 import Team from './pages/Team'
 import RolesSettings from './pages/RolesSettings'
 import Settings from './pages/Settings'
+import Tasks from './pages/Tasks'
+import AuditLogs from './pages/AuditLogs'
 
 function Protected({ children }) {
   const { user, loading } = useAuth()
@@ -32,6 +34,8 @@ export default function App() {
           <Route path="/leads/new" element={<Protected><LeadForm /></Protected>} />
           <Route path="/leads/:id" element={<Protected><LeadDetail /></Protected>} />
           <Route path="/leads/:id/edit" element={<Protected><LeadForm /></Protected>} />
+          <Route path="/tasks" element={<Protected><Tasks /></Protected>} />
+          <Route path="/audit-logs" element={<Protected><AuditLogs /></Protected>} />
           <Route path="/settings" element={<Protected><Settings /></Protected>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
