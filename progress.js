@@ -1,6 +1,6 @@
 // =====================================================================
 // PROGRESS DATA — Solset-IR
-//
+// =====================================================================
 // برای به‌روزرسانی: مقادیر done را از false به true تغییر بده،
 // ذخیره کن، سپس dashboard.html را در مرورگر Refresh کن.
 // =====================================================================
@@ -8,8 +8,9 @@
 window.PROGRESS = {
   project: "Solset-IR",
   updated: "2026-12-24",
-phase: "روز ۳ از ۵ — API Docs + Plan admin + Git cleanup",
-overallPercent: 48,
+  phase: "روز ۳ از ۵ — پایه سبک در جریان (۲ روز باقی‌مانده، ۲۶ تست پاس)",
+  overallPercent: 48,
+
   modules: [
     {
       name: "پایه SaaS",
@@ -42,36 +43,69 @@ overallPercent: 48,
       ],
       next: "Kanban اختیاری — فعلاً بگذر",
     },
-
     {
       name: "Plan / Subscription",
-      percent: 70,
-      status: "in-progress",
+      percent: 100,
+      status: "done",
       items: [
         { name: "مدل Plan + FK به Tenant", done: true },
         { name: "Seed: Free / Starter / Pro / Enterprise", done: true },
-        { name: "Helper: check_user_limit, check_lead_limit", done: true },
+        { name: "Helper: check_invitation_limit, check_lead_limit, check_user_limit", done: true },
         { name: "اعمال روی LeadViewSet.create", done: true },
-        { name: "تست‌های محدودیت (۴ تست)", done: true },
-        { name: "اعمال روی Invitation (تیم)", done: false },
-        { name: "UI مدیریت پلن (admin)", done: false },
+        { name: "اعمال روی Invitation", done: true },
+        { name: "Plan در admin ثبت شد", done: true },
       ],
-      next: "اعمال روی Invitation (تیم) + ثبت Plan در admin",
+      next: null,
     },
-
-{
-  name: "API Docs (Swagger)",
-  percent: 100,
-  status: "done",
-  items: [
-    { name: "drf-spectacular نصب شد", done: true },
-    { name: "تنظیمات settings.py", done: true },
-    { name: "URLهای /api/schema/ و /api/docs/", done: true },
-    { name: "Swagger UI کار می‌کند", done: true },
-  ],
-  next: null,
-},
-
+    {
+      name: "API Docs (Swagger)",
+      percent: 100,
+      status: "done",
+      items: [
+        { name: "drf-spectacular نصب شد", done: true },
+        { name: "تنظیمات settings.py (SPECTACULAR_SETTINGS)", done: true },
+        { name: "URLهای /api/schema/ و /api/docs/", done: true },
+        { name: "Swagger UI کار می‌کند", done: true },
+      ],
+      next: null,
+    },
+    {
+      name: "Health Check + Tests",
+      percent: 100,
+      status: "done",
+      items: [
+        { name: "Health endpoint (/api/health/)", done: true },
+        { name: "۱۸ تست جداسازی Tenant", done: true },
+        { name: "۴ تست Plan limit (Leads)", done: true },
+        { name: "۴ تست Invitation limit", done: true },
+        { name: "MD5 hasher — سرعت ۷۰x", done: true },
+        { name: "۲۶ تست کل پاس", done: true },
+      ],
+      next: null,
+    },
+    {
+      name: "UI Pages (روز ۴)",
+      percent: 0,
+      status: "todo",
+      items: [
+        { name: "صفحه Tasks (از useTasks hook)", done: false },
+        { name: "صفحه AuditLog (از AuditLogList component)", done: false },
+        { name: "اضافه کردن به Sidebar", done: false },
+      ],
+      next: "روز ۴ — صفحه Tasks و AuditLog",
+    },
+    {
+      name: "Client Portal (روز ۵)",
+      percent: 0,
+      status: "todo",
+      items: [
+        { name: "صفحه Portal Dashboard", done: false },
+        { name: "صفحه Portal Leads", done: false },
+        { name: "داده iran-tariffs.json (SATBA placeholder)", done: false },
+        { name: "آماده‌سازی برای فاز خورشیدی", done: false },
+      ],
+      next: "روز ۵ — پورتال مشتری + داده تعرفه",
+    },
     {
       name: "Site / Survey",
       percent: 0,
@@ -85,7 +119,7 @@ overallPercent: 48,
         { name: "نقشه Leaflet + OSM", done: false },
         { name: "iran-cities.json (۲۰ شهر)", done: false },
       ],
-      next: "شروع هفته ۲ — مدل Site در اپ جدید sites",
+      next: "شروع فاز خورشیدی — مدل Site",
     },
     {
       name: "Design (2D)",
@@ -152,7 +186,8 @@ overallPercent: 48,
   sessions: [
     { date: "2026-12-22", summary: "Backend setup + Auth + Frontend + CRM اسکلت" },
     { date: "2026-12-24", summary: "Git init + .gitignore + Dashboard" },
-    { date: "2026-12-24", summary: "روز ۱+۲: Health + ۱۸ تست جداسازی + Plan model + ۴ تست محدودیت" },
-    { date: "2026-12-24", summary: "روز ۳: Swagger UI + Plan admin + Git cleanup" },
+    { date: "2026-12-24", summary: "روز ۱: Health check + ۱۸ تست جداسازی Tenant" },
+    { date: "2026-12-24", summary: "روز ۲: Plan model + ۴ تست محدودیت + Admin" },
+    { date: "2026-12-24", summary: "روز ۳: Swagger UI + Invitation limits + ۴ تست" },
   ],
 };
