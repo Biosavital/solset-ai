@@ -5,6 +5,13 @@ from django.utils import timezone
 
 class Tenant(models.Model):
     name = models.CharField(max_length=200, verbose_name='نام شرکت')
+    plan = models.ForeignKey(
+        'core.Plan',
+        on_delete=models.PROTECT,
+        null=True, blank=True,
+        related_name='tenants',
+        verbose_name='پلن',
+    )
     primary_color = models.CharField(
         max_length=7, default='#7F1734', verbose_name='رنگ اصلی'
     )
@@ -250,3 +257,34 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.action} {self.model_name}#{self.object_id} by {self.actor_email}"
+
+
+
+class Plan(models.Model):
+    """پلن اشتراک — محدودیت‌های هر Tenant"""
+    slug = models.SlugField(max_length=50, unique=True)
+    name = models.CharField(max_length=100, verbose_name='نام پلن')
+    description = models.TextField(blank=True, verbose_name='توضیحات')
+    price_irr = models.BigIntegerField(default=0, verbose_name='قیمت (ریال/ماه)')
+    is_active = models.BooleanField(default=True, verbose_name='فعال')
+    sort_order = models.IntegerField(default=0, verbose_name='ترتیب نمایش')
+
+    # محدودیت‌ها (None = نامحدود)
+    max_users = models.IntegerField(null=True, blank=True, verbose_name='حداکثر کاربر')
+    max_leads = models.IntegerField(null=True, blank=True, verbose_name='حداکثر سرنخ')
+    max_quotes_per_month = models.IntegerField(null=True, blank=True, verbose_name='حداکثر پیش‌فاکتور/ماه')
+    max_storage_mb = models.IntegerField(null=True, blank=True, verbose_name='حداکثر فضا (مگابایت)')
+
+    # قابلیت‌ها
+    features = models.JSONField(default=dict, blank=True, verbose_name='قابلیت‌ها')
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['sort_order', 'price_irr']
+        verbose_name = 'پلن'
+        verbose_name_plural = 'پلن‌ها'
+
+    def __str__(self):
+        return self.name

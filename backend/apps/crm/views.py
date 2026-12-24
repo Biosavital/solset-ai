@@ -58,7 +58,10 @@ class LeadViewSet(viewsets.ModelViewSet):
         return super().paginate_queryset(queryset)
 
     def perform_create(self, serializer):
+        from core.plans import enforce_lead_limit
+        enforce_lead_limit(self.request.user.tenant)
         serializer.save(owner=self.request.user, tenant=self.request.user.tenant)
+
 
     @action(detail=True, methods=['get', 'post'])
     def activities(self, request, pk=None):

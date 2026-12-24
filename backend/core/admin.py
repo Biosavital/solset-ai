@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from .models import Tenant, User
+from core.models import Plan
 
 
 @admin.register(Tenant)
@@ -22,3 +23,11 @@ class CustomUserAdmin(UserAdmin):
     add_fieldsets = UserAdmin.add_fieldsets + (
         ('اطلاعات اضافی', {'fields': ('email', 'full_name', 'phone', 'tenant')}),
     )
+
+@admin.register(Plan)
+class PlanAdmin(admin.ModelAdmin):
+    list_display = ('slug', 'name', 'price_irr', 'max_users', 'max_leads', 'is_active', 'sort_order')
+    list_filter = ('is_active',)
+    search_fields = ('slug', 'name')
+    ordering = ('sort_order',)
+    readonly_fields = ('created_at', 'updated_at')

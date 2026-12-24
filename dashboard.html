@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>Solset-IR Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Vazirmatn', system-ui, sans-serif;
+      background: #0f172a; color: #e2e8f0;
+      min-height: 100vh; padding: 24px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 24px; padding-bottom: 16px;
+      border-bottom: 1px solid #334155;
+    }
+    h1 { font-size: 24px; color: #f59e0b; }
+    .meta { font-size: 13px; color: #94a3b8; }
+    .meta strong { color: #e2e8f0; }
+
+    .overall {
+      background: #1e293b; padding: 24px; border-radius: 12px;
+      margin-bottom: 24px; display: flex; align-items: center; gap: 24px;
+    }
+    .overall-percent {
+      font-size: 56px; font-weight: 700; color: #f59e0b;
+      min-width: 120px; text-align: center;
+    }
+    .overall-info { flex: 1; }
+    .overall-info h2 { font-size: 18px; margin-bottom: 8px; }
+    .overall-info p { color: #94a3b8; font-size: 14px; margin-bottom: 12px; }
+    .overall-bar {
+      height: 12px; background: #334155; border-radius: 6px; overflow: hidden;
+    }
+    .overall-bar > div {
+      height: 100%; background: linear-gradient(90deg, #f59e0b, #ea580c);
+      transition: width 0.5s;
+    }
+
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #1e293b; border-radius: 12px; padding: 16px;
+      border-right: 4px solid #334155;
+    }
+    .card.done { border-right-color: #10b981; }
+    .card.in-progress { border-right-color: #f59e0b; }
+    .card.todo { border-right-color: #475569; }
+
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
+    }
+    .card-title { font-weight: 600; font-size: 15px; }
+    .card-percent { font-size: 13px; color: #94a3b8; }
+    .card-bar {
+      height: 6px; background: #334155; border-radius: 3px;
+      overflow: hidden; margin-bottom: 12px;
+    }
+    .card-bar > div { height: 100%; transition: width 0.5s; }
+    .card.done .card-bar > div { background: #10b981; }
+    .card.in-progress .card-bar > div { background: #f59e0b; }
+    .card.todo .card-bar > div { background: #475569; }
+
+    .items { list-style: none; font-size: 13px; }
+    .items li {
+      padding: 4px 0; display: flex; align-items: center; gap: 8px;
+      color: #cbd5e1;
+    }
+    .items li.done { color: #64748b; text-decoration: line-through; }
+    .items li .check {
+      display: inline-block; width: 16px; height: 16px;
+      border-radius: 4px; text-align: center; font-size: 11px;
+      line-height: 16px; flex-shrink: 0;
+    }
+    .items li.done .check { background: #10b981; color: white; }
+    .items li:not(.done) .check { background: #334155; color: #64748b; }
+
+    .next {
+      margin-top: 12px; padding: 8px 12px;
+      background: #0f172a; border-radius: 6px;
+      font-size: 12px; color: #f59e0b;
+    }
+    .next::before { content: "← "; }
+
+    .sessions {
+      margin-top: 32px; background: #1e293b; padding: 16px;
+      border-radius: 12px;
+    }
+    .sessions h3 { color: #f59e0b; margin-bottom: 12px; font-size: 16px; }
+    .sessions ul { list-style: none; }
+    .sessions li {
+      padding: 6px 0; font-size: 13px; color: #cbd5e1;
+      border-bottom: 1px solid #334155;
+    }
+    .sessions li:last-child { border-bottom: none; }
+    .sessions li strong { color: #94a3b8; margin-left: 8px; }
+
+    footer {
+      margin-top: 24px; padding: 16px;
+      text-align: center; color: #64748b; font-size: 12px;
+    }
+    footer code {
+      background: #1e293b; padding: 2px 6px; border-radius: 4px;
+      color: #f59e0b;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1 id="project-title"></h1>
+      <div class="meta">
+        <strong>آخرین به‌روزرسانی:</strong> <span id="updated"></span>
+      </div>
+    </header>
+
+    <div class="overall">
+      <div class="overall-percent" id="overall-percent"></div>
+      <div class="overall-info">
+        <h2>پیشرفت کلی</h2>
+        <p id="phase"></p>
+        <div class="overall-bar"><div id="overall-bar"></div></div>
+      </div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="sessions" id="sessions"></div>
+
+    <footer>
+      برای به‌روزرسانی: فایل <code>progress.js</code> را در VS Code ویرایش کن، سپس این صفحه را Refresh کن.
+    </footer>
+  </div>
+
+  <script src="./progress.js"></script>
+  <script>
+    const D = window.PROGRESS;
+    document.getElementById('project-title').textContent = D.project;
+    document.getElementById('updated').textContent = D.updated;
+    document.getElementById('phase').textContent = D.phase;
+    document.getElementById('overall-percent').textContent = D.overallPercent + '%';
+    document.getElementById('overall-bar').style.width = D.overallPercent + '%';
+
+    const grid = document.getElementById('grid');
+    D.modules.forEach(m => {
+      const card = document.createElement('div');
+      card.className = 'card ' + m.status;
+
+      const itemsHtml = m.items.map(it =>
+        `<li class="${it.done ? 'done' : ''}">
+          <span class="check">${it.done ? '✓' : '○'}</span>
+          ${it.name}
+        </li>`
+      ).join('');
+
+      card.innerHTML = `
+        <div class="card-header">
+          <div class="card-title">${m.name}</div>
+          <div class="card-percent">${m.percent}%</div>
+        </div>
+        <div class="card-bar"><div style="width:${m.percent}%"></div></div>
+        <ul class="items">${itemsHtml}</ul>
+        ${m.next ? `<div class="next">${m.next}</div>` : ''}
+      `;
+      grid.appendChild(card);
+    });
+
+    if (D.sessions && D.sessions.length) {
+      const s = document.getElementById('sessions');
+      const rows = D.sessions.map(x => `<li><strong>${x.date}</strong> ${x.summary}</li>`).join('');
+      s.innerHTML = `<h3>جلسات کار</h3><ul>${rows}</ul>`;
+    }
+  </script>
+</body>
+</html>
