@@ -92,7 +92,15 @@ class InvitationListCreateView(generics.ListCreateAPIView):
         if not user.tenant_id:
             raise ValidationError('شما به هیچ فضای کاری متصل نیستید.')
 
+        # چک محدودیت پلن
+        from core.plans import check_invitation_limit
+        from rest_framework.exceptions import PermissionDenied
+        allowed, msg = check_invitation_limit(user.tenant)
+        if not allowed:
+            raise PermissionDenied(msg)
+
         email = serializer.validated_data['email'].lower().strip()
+        # ... بقیه کد بدون تغییر
 
         if User.objects.filter(email__iexact=email, tenant_id=user.tenant_id).exists():
             raise ValidationError({'email': 'این کاربر قبلاً عضو این فضای کاری است.'})

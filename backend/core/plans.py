@@ -57,3 +57,36 @@ def has_feature(tenant, feature_key):
     if not plan:
         return False
     return bool(plan.features.get(feature_key, False))
+
+
+
+def check_invitation_limit(tenant):
+    """
+    آیا می‌توان دعوت‌نامه جدید ساخت؟
+    (با احتساب کاربران فعلی + دعوت‌نامه‌های معلق)
+    """
+    from django.utils import timezone
+    from django.db.models import Q
+    from core.models import Invitation
+
+    plan = get_plan(tenant)
+    if not plan:
+        return True, None
+    if plan.max_users is None:
+        return True, None
+
+    current_users = tenant.users.count() if tenant else 0
+    pending_invites = Invitation.objects.filter(
+        tenant=tenant,
+        is_accepted=False,
+    ).filter(
+        Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now())
+    ).count()
+
+    total = current_users + pending_invites
+    if total >= plan.max_users:
+        return False, (
+            f"محدودیت پلن: حداکثر {plan.max_users} کاربر "
+            f"(فعلی: {current_users}، دعوت معلق: {pending_invites})"
+        )
+    return True, None

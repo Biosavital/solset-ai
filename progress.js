@@ -8,9 +8,8 @@
 window.PROGRESS = {
   project: "Solset-IR",
   updated: "2026-12-24",
-  phase: "روز ۲ از ۵ — پلن‌ها و محدودیت‌ها تمام شد",
-  overallPercent: 42,
-
+phase: "روز ۳ از ۵ — API Docs + Plan admin + Git cleanup",
+overallPercent: 48,
   modules: [
     {
       name: "پایه SaaS",
@@ -59,6 +58,19 @@ window.PROGRESS = {
       ],
       next: "اعمال روی Invitation (تیم) + ثبت Plan در admin",
     },
+
+{
+  name: "API Docs (Swagger)",
+  percent: 100,
+  status: "done",
+  items: [
+    { name: "drf-spectacular نصب شد", done: true },
+    { name: "تنظیمات settings.py", done: true },
+    { name: "URLهای /api/schema/ و /api/docs/", done: true },
+    { name: "Swagger UI کار می‌کند", done: true },
+  ],
+  next: null,
+},
 
     {
       name: "Site / Survey",
@@ -141,5 +153,6 @@ window.PROGRESS = {
     { date: "2026-12-22", summary: "Backend setup + Auth + Frontend + CRM اسکلت" },
     { date: "2026-12-24", summary: "Git init + .gitignore + Dashboard" },
     { date: "2026-12-24", summary: "روز ۱+۲: Health + ۱۸ تست جداسازی + Plan model + ۴ تست محدودیت" },
+    { date: "2026-12-24", summary: "روز ۳: Swagger UI + Plan admin + Git cleanup" },
   ],
 };
