@@ -8,8 +8,8 @@
 window.PROGRESS = {
   project: "Solset-IR",
   updated: "2026-12-24",
-  phase: "روز ۳ از ۵ — پایه سبک در جریان (۲ روز باقی‌مانده، ۲۶ تست پاس)",
-  overallPercent: 48,
+  phase: "روز ۴ تمام شد — پایه سبک تقریباً کامل، ۱ روز باقی‌مانده",
+  overallPercent: 54,
 
   modules: [
     {
@@ -84,16 +84,17 @@ window.PROGRESS = {
       next: null,
     },
     {
-      name: "UI Pages (روز ۴)",
-      percent: 0,
-      status: "todo",
-      items: [
-        { name: "صفحه Tasks (از useTasks hook)", done: false },
-        { name: "صفحه AuditLog (از AuditLogList component)", done: false },
-        { name: "اضافه کردن به Sidebar", done: false },
-      ],
-      next: "روز ۴ — صفحه Tasks و AuditLog",
-    },
+  name: "UI Pages",
+  percent: 100,
+  status: "done",
+  items: [
+    { name: "صفحه Tasks (از useTasks hook)", done: true },
+    { name: "صفحه AuditLogs (از AuditLogList component)", done: true },
+    { name: "مسیرها در App.jsx", done: true },
+    { name: "لینک‌های بین صفحات", done: true },
+  ],
+  next: null,
+},
     {
       name: "Client Portal (روز ۵)",
       percent: 0,
@@ -189,5 +190,6 @@ window.PROGRESS = {
     { date: "2026-12-24", summary: "روز ۱: Health check + ۱۸ تست جداسازی Tenant" },
     { date: "2026-12-24", summary: "روز ۲: Plan model + ۴ تست محدودیت + Admin" },
     { date: "2026-12-24", summary: "روز ۳: Swagger UI + Invitation limits + ۴ تست" },
+    { date: "2026-12-24", summary: "روز ۴: صفحه Tasks + صفحه AuditLogs" },
   ],
 };
