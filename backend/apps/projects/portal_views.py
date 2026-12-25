@@ -24,20 +24,19 @@ class PortalProjectViewSet(viewsets.ReadOnlyModelViewSet):
     lookup_field = "code"
 
     def get_queryset(self):
-        """فقط پروژه‌های کارفرمای فعلی."""
-        # ClientJWTAuthentication روی request._client می‌گذارد
+        """فقط پروژه‌های منتشرشده؛ برای توکن کارفرما محدود به همان Client."""
         client = getattr(self.request, '_client', None)
-        # اگر request.user خودش Client است
-        if client is None:
-            user = self.request.user
-            if user is not None and hasattr(user, 'company_name'):
-                client = user
-        if client is None:
-            return Project.objects.none()
-        return Project.objects.filter(
-            status="published",
-            client=client,
-        ).select_related("client")
+        if client is not None:
+            return Project.objects.filter(
+                status="published",
+                client=client,
+            ).select_related("client")
+        user = getattr(self.request, 'user', None)
+        if user is not None and getattr(user, 'is_authenticated', False):
+            role = getattr(user, 'role', None)
+            if getattr(user, 'is_superuser', False) or (role and getattr(role, 'code', None) == 'client'):
+                return Project.objects.filter(status="published").select_related("client")
+        return Project.objects.none()
 
     def get_serializer_class(self):
         if self.action == "retrieve":
@@ -71,8 +70,8 @@ class PortalProjectViewSet(viewsets.ReadOnlyModelViewSet):
             subject=subject,
             body=body,
             priority=request.data.get("priority", Ticket.Priority.NORMAL),
-            created_by=None,
-            created_by_client=request._client,
+            created_by=None if getattr(request, "_client", None) else request.user,
+            created_by_client=getattr(request, "_client", None),
         )
         return Response(TicketSerializer(ticket).data, status=201)
 
@@ -95,7 +94,7 @@ class PortalProjectViewSet(viewsets.ReadOnlyModelViewSet):
             return Response({"detail": "body required"}, status=400)
         msg = TicketMessage.objects.create(
             ticket=ticket,
-            author_client=request._client,
+            author_client=getattr(request, "_client", None),
             body=body,
         )
         return Response(TicketMessageSerializer(msg).data, status=201)
@@ -126,8 +125,8 @@ class PortalProjectViewSet(viewsets.ReadOnlyModelViewSet):
             return Response({"detail": "invalid proposed_date (ISO 8601)"}, status=400)
         mr = MeetingRequest.objects.create(
             project=project,
-            requested_by=None,
-            requested_by_client=request._client,
+            requested_by=None if getattr(request, "_client", None) else request.user,
+            requested_by_client=getattr(request, "_client", None),
             proposed_date=dt,
             purpose=purpose,
         )

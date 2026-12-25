@@ -7,6 +7,7 @@ from django.db.models import Q
 from apps.crm.models import Lead, Activity, ProjectLog
 from apps.crm.serializers import (
     LeadSerializer,
+    LeadCreateSerializer,
     ActivitySerializer,
     ProjectLogSerializer,
 )
@@ -15,6 +16,11 @@ from apps.crm.serializers import (
 class LeadViewSet(viewsets.ModelViewSet):
     serializer_class = LeadSerializer
     permission_classes = [IsAuthenticated]
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return LeadCreateSerializer
+        return LeadSerializer
 
     def get_queryset(self):
         user = self.request.user

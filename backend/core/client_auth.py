@@ -68,5 +68,14 @@ class ClientJWTAuthentication(BaseAuthentication):
 
 
 class IsClient(BasePermission):
+    """مجوز پورتال: توکن کارفرما (Client JWT) یا کاربر داخلی با نقش client (مسیر قدیمی/تست) یا سوپریوزر."""
     def has_permission(self, request, view):
-        return bool(getattr(request, '_client', None))
+        if getattr(request, '_client', None):
+            return True
+        user = getattr(request, 'user', None)
+        if not (user and getattr(user, 'is_authenticated', False)):
+            return False
+        if getattr(user, 'is_superuser', False):
+            return True
+        role = getattr(user, 'role', None)
+        return bool(role and getattr(role, 'code', None) == 'client')

@@ -40,6 +40,38 @@ from core.serializers import (
 )
 
 
+def _role_perm(user, attr):
+    """سوپریوزر همیشه مجاز؛ کاربر بدون نقش (بنیان‌گذار قدیمی Tenant) مجاز؛ وگرنه پرچم نقش."""
+    if not user or not getattr(user, "is_authenticated", False):
+        return False
+    if getattr(user, "is_superuser", False):
+        return True
+    role = getattr(user, "role", None)
+    if role is None:
+        return True
+    return bool(getattr(role, attr, False))
+
+
+class _RolePermission(BasePermission):
+    attr = None
+
+    def has_permission(self, request, view):
+        return _role_perm(getattr(request, "user", None), self.attr)
+
+
+class CanManageUsers(_RolePermission):
+    attr = "can_manage_users"
+
+
+class CanManageRolesPermission(_RolePermission):
+    attr = "can_manage_roles"
+
+
+class CanViewAllMoney(_RolePermission):
+    attr = "can_view_all_money"
+
+
+
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -68,7 +100,7 @@ class RegisterView(APIView):
 
 class TeamMembersView(generics.ListAPIView):
     serializer_class = UserSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanManageUsers]
 
     def get_queryset(self):
         u = self.request.user
@@ -79,7 +111,7 @@ class TeamMembersView(generics.ListAPIView):
 
 class InvitationListCreateView(generics.ListCreateAPIView):
     serializer_class = InvitationSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanManageUsers]
 
     def get_queryset(self):
         u = self.request.user
@@ -131,7 +163,7 @@ class InvitationListCreateView(generics.ListCreateAPIView):
 
 
 class InvitationDetailView(generics.DestroyAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [CanManageUsers]
 
     def get_queryset(self):
         u = self.request.user
@@ -219,6 +251,8 @@ class TenantBrandingView(APIView):
                 {'detail': 'شما به هیچ فضای کاری متصل نیستید.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if not _role_perm(user, 'can_manage_roles'):
+            return Response({'detail': 'دسترسی کافی برای تغییر برندینگ ندارید.'}, status=status.HTTP_403_FORBIDDEN)
         serializer = TenantBrandingSerializer(
             user.tenant, data=request.data, partial=True
         )
@@ -256,6 +290,8 @@ class CurrencyRateView(APIView):
                 {'detail': 'شما به هیچ فضای کاری متصل نیستید.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if not _role_perm(user, 'can_view_all_money'):
+            return Response({'detail': 'دسترسی کافی برای ثبت نرخ ارز ندارید.'}, status=status.HTTP_403_FORBIDDEN)
         serializer = CurrencyRateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         rate, _ = CurrencyRate.objects.update_or_create(
@@ -292,7 +328,7 @@ class IsRoleManager(BasePermission):
             return False
         if user.is_superuser:
             return True
-        return bool(user.role and user.role.can_manage_roles)
+        return _role_perm(user, 'can_manage_roles')
 
 
 class RoleViewSet(viewsets.ModelViewSet):
@@ -358,7 +394,9 @@ class PortalMeView(APIView):
     permission_classes = [IsClient]
 
     def get(self, request):
-        client = request._client
+        client = getattr(request, '_client', None)
+        if client is None:
+            return Response({'detail': 'این سرویس فقط برای توکن کارفرما است.'}, status=status.HTTP_403_FORBIDDEN)
         data = dict(ClientSelfSerializer(client).data)
         if client.tenant:
             data['tenant_branding'] = TenantBrandingSerializer(client.tenant).data
@@ -567,7 +605,9 @@ class PortalLeadsView(generics.ListAPIView):
     permission_classes = [IsClient]
 
     def get_queryset(self):
-        client = self.request._client
+        client = getattr(self.request, '_client', None)
+        if client is None:
+            return Lead.objects.none()
         return Lead.objects.filter(client=client).order_by('-created_at')
 
 
@@ -578,7 +618,9 @@ class PortalLeadDetailView(generics.RetrieveAPIView):
     lookup_field = 'code'
 
     def get_queryset(self):
-        client = self.request._client
+        client = getattr(self.request, '_client', None)
+        if client is None:
+            return Lead.objects.none()
         return Lead.objects.filter(client=client)
 
 
@@ -588,7 +630,9 @@ class PortalLeadActivitiesView(generics.ListAPIView):
     permission_classes = [IsClient]
 
     def get_queryset(self):
-        client = self.request._client
+        client = getattr(self.request, '_client', None)
+        if client is None:
+            return Activity.objects.none()
         code = self.kwargs['code']
         return Activity.objects.filter(
             lead__code=code,
@@ -602,7 +646,9 @@ class PortalLeadLogsView(generics.ListAPIView):
     permission_classes = [IsClient]
 
     def get_queryset(self):
-        client = self.request._client
+        client = getattr(self.request, '_client', None)
+        if client is None:
+            return ProjectLog.objects.none()
         code = self.kwargs['code']
         return ProjectLog.objects.filter(
             lead__code=code,
@@ -647,16 +693,6 @@ class TenantViewSet(viewsets.ReadOnlyModelViewSet):
             leads_count=Count('leads', distinct=True),
             clients_count=Count('clients', distinct=True),
         ).order_by('-created_at')
-class OnlineUsersView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        from datetime import timedelta
-        from django.utils import timezone
-        since = timezone.now() - timedelta(minutes=15)
-        qs = AuditLog.objects.filter(created_at__gte=since).exclude(actor_email='')
-        emails = list(qs.values_list('actor_email', flat=True).distinct())
-        return Response({'count': len(emails), 'emails': emails})
 class OnlineUsersView(APIView):
     permission_classes = [IsAuthenticated]
 

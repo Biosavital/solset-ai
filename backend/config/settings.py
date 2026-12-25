@@ -8,6 +8,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = config('SECRET_KEY', default='dev-insecure-key-change-in-prod')
 DEBUG = config('DEBUG', default=True, cast=bool)
+_INSECURE_SECRET_KEYS = {'dev-insecure-key-change-in-prod', 'change-me-in-production'}
+if not DEBUG and SECRET_KEY in _INSECURE_SECRET_KEYS:
+    raise RuntimeError('SECRET_KEY ناامن است؛ در حالت DEBUG=False حتماً SECRET_KEY واقعی تنظیم کنید.')
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
 CSRF_TRUSTED_ORIGINS = config(
     'CSRF_TRUSTED_ORIGINS',

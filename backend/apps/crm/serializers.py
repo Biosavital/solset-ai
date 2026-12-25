@@ -26,6 +26,19 @@ class LeadSerializer(serializers.ModelSerializer):
         ]
 
 
+
+class LeadCreateSerializer(serializers.ModelSerializer):
+    """ثبت سرنخ: فقط فیلدهای ثبت سرنخ؛ قرارداد/درصد پیشرفت/تاریخ شروع و پایان در ایجاد پذیرفته نمی‌شوند."""
+    class Meta:
+        model = Lead
+        fields = [
+            'id', 'code', 'title', 'contact_name', 'phone',
+            'source', 'status', 'notes',
+            'created_at', 'updated_at',
+        ]
+        read_only_fields = ['id', 'code', 'created_at', 'updated_at']
+
+
 class ActivitySerializer(serializers.ModelSerializer):
     created_by_name = serializers.SerializerMethodField()
     activity_type_display = serializers.CharField(

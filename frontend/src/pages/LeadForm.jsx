@@ -44,12 +44,21 @@ export default function LeadForm() {
     setError('')
     setBusy(true)
     try {
-      const payload = {
-        ...form,
+      const leadFields = {
+        title: form.title,
+        contact_name: form.contact_name,
+        phone: form.phone,
+        source: form.source,
+        status: form.status,
+        notes: form.notes,
+      }
+      const payload = isEdit ? {
+        ...leadFields,
+        contract_number: form.contract_number,
         progress_percent: Number(form.progress_percent) || 0,
         start_date: form.start_date || null,
         end_date: form.end_date || null,
-      }
+      } : leadFields
       if (isEdit) {
         await api.patch(`/crm/leads/${id}/`, payload)
         navigate(`/leads/${id}`)
@@ -107,6 +116,7 @@ export default function LeadForm() {
             </div>
           </div>
 
+          {isEdit && (<>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm mb-1">شماره قرارداد</label>
@@ -133,6 +143,7 @@ export default function LeadForm() {
                 className="w-full border rounded-lg px-3 py-2" dir="ltr" />
             </div>
           </div>
+          </>)}
 
           <div>
             <label className="block text-sm mb-1">یادداشت</label>

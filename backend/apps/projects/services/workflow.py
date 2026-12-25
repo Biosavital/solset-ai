@@ -50,6 +50,16 @@ ACTION_MAP = {
     ),
 }
 
+# action -> allowed role codes (aligned with apps.projects.permissions)
+ACTION_ROLE_CODES = {
+    ProjectWorkflowLog.Action.SUBMIT: {"planner", "CTO", "ceo"},
+    ProjectWorkflowLog.Action.APPROVE_PM: {"project_manager", "project_director", "CTO", "ceo"},
+    ProjectWorkflowLog.Action.REJECT_PM: {"project_manager", "project_director", "CTO", "ceo"},
+    ProjectWorkflowLog.Action.APPROVE_PMO: {"pmo", "CTO", "ceo"},
+    ProjectWorkflowLog.Action.REJECT_PMO: {"pmo", "CTO", "ceo"},
+    ProjectWorkflowLog.Action.PUBLISH: {"pmo", "CTO", "ceo"},
+}
+
 # state -> list of available actions from that state
 ACTIONS_BY_STATE = {}
 for _action, (_from, _to, _role) in ACTION_MAP.items():
@@ -68,10 +78,17 @@ def _user_tenant_code(user):
     return getattr(tenant, "code", None) if tenant else None
 
 
-def _check_role(user, required_code):
+def _check_role(user, required_code, action=None):
     if getattr(user, "is_superuser", False):
         return
     code = _user_role_code(user)
+    allowed = ACTION_ROLE_CODES.get(action) if action is not None else None
+    if allowed is not None:
+        if code not in allowed:
+            raise WorkflowError(
+                f"permission denied: one of {sorted(allowed)} required (you have '{code}')"
+            )
+        return
     if code != required_code:
         raise WorkflowError(
             f"permission denied: role '{required_code}' required (you have '{code}')"
@@ -111,7 +128,7 @@ def transition(project, action, actor, reason=""):
         )
 
     _check_tenant(project, actor)
-    _check_role(actor, required_role)
+    _check_role(actor, required_role, action=action)
 
     if action in (ProjectWorkflowLog.Action.REJECT_PM, ProjectWorkflowLog.Action.REJECT_PMO):
         if not (reason or "").strip():
@@ -136,11 +153,17 @@ def transition(project, action, actor, reason=""):
 
 def available_actions(project, user):
     """Return list of action codes this user can apply on this project right now."""
+    if not getattr(user, "is_authenticated", False):
+        return []
+    if not getattr(user, "is_superuser", False):
+        if project.tenant_id != getattr(user, "tenant_id", None):
+            return []
     actions = ACTIONS_BY_STATE.get(project.status, [])
+    if getattr(user, "is_superuser", False):
+        return list(actions)
     allowed = []
     for a in actions:
-        _, _, required = ACTION_MAP[a]
-        if _user_role_code(user) == required:
+        if _user_role_code(user) in ACTION_ROLE_CODES.get(a, set()):
             allowed.append(a)
     return allowed
 

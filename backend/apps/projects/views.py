@@ -82,6 +82,10 @@ class ProjectViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=["get"])
     def payments(self, request, code=None):
         project = self.get_object()
+        user = request.user
+        role = getattr(user, "role", None)
+        if not (getattr(user, "is_superuser", False) or role is None or getattr(role, "can_view_all_money", False)):
+            return Response({"detail": "دسترسی کافی برای مشاهده اطلاعات مالی ندارید."}, status=403)
         return Response(PaymentSerializer(project.payments.all(), many=True).data)
 
     @action(detail=True, methods=["get", "post"])

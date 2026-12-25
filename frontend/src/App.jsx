@@ -23,6 +23,7 @@ import ClientsPage from './pages/ClientsPage'
 import MeetingsPage from './pages/MeetingsPage'
 import TicketDetailPage from './pages/TicketDetailPage'
 import Join from './pages/Join'
+import RoleGuard from './components/RoleGuard'
 
 function Protected({ children }) {
   const { user, loading } = useAuth()
@@ -42,13 +43,13 @@ export default function App() {
           <Route path="/" element={<Protected><Dashboard /></Protected>} />
           <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
           <Route path="/profile" element={<Protected><Profile /></Protected>} />
-          <Route path="/team" element={<Protected><Team /></Protected>} />
-          <Route path="/roles" element={<Protected><RolesSettings /></Protected>} />
+          <Route path="/team" element={<Protected><RoleGuard permission="can_manage_users"><Team /></RoleGuard></Protected>} />
+          <Route path="/roles" element={<Protected><RoleGuard permission="can_manage_roles"><RolesSettings /></RoleGuard></Protected>} />
           <Route path="/leads/new" element={<Protected><LeadForm /></Protected>} />
           <Route path="/leads/:id" element={<Protected><LeadDetail /></Protected>} />
           <Route path="/leads/:id/edit" element={<Protected><LeadForm /></Protected>} />
           <Route path="/tasks" element={<Protected><Tasks /></Protected>} />
-          <Route path="/audit-logs" element={<Protected><AuditLogs /></Protected>} />
+          <Route path="/audit-logs" element={<Protected><RoleGuard permission="can_view_audit_log"><AuditLogs /></RoleGuard></Protected>} />
           <Route path="/settings" element={<Protected><Settings /></Protected>} />
           <Route path="/projects" element={<Protected><Projects /></Protected>} />
           <Route path="/projects/:code" element={<Protected><ProjectDetail /></Protected>} />
@@ -60,7 +61,7 @@ export default function App() {
           <Route path="/tickets" element={<Protected><TicketsPage /></Protected>} />
           <Route path="/tickets/:id" element={<Protected><TicketDetailPage /></Protected>} />
           <Route path="/leads" element={<Protected><LeadsPage /></Protected>} />
-          <Route path="/clients" element={<Protected><ClientsPage /></Protected>} />
+          <Route path="/clients" element={<Protected><RoleGuard permission="can_manage_users"><ClientsPage /></RoleGuard></Protected>} />
           <Route path="/meetings" element={<Protected><MeetingsPage /></Protected>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
