@@ -19,6 +19,8 @@ urlpatterns = [
 
     # CRM API
     path('api/crm/', include('apps.crm.urls')),
+    path('api/', include('apps.projects.urls')),
+    path('api/portal/', include('apps.projects.portal_urls')),
 
     # JWT Auth
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),

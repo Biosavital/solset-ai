@@ -7,9 +7,9 @@
 
 window.PROGRESS = {
   project: "Solset-IR",
-  updated: "2026-12-24",
+  updated: "2026-12-25",
   phase: "روز ۴ تمام شد — پایه سبک تقریباً کامل، ۱ روز باقی‌مانده",
-  overallPercent: 54,
+  overallPercent: 71,
 
   modules: [
     {
@@ -97,7 +97,7 @@ window.PROGRESS = {
 },
     {
       name: "Client Portal (روز ۵)",
-      percent: 0,
+      percent: 55,
       status: "todo",
       items: [
         { name: "صفحه Portal Dashboard", done: false },
@@ -172,7 +172,7 @@ window.PROGRESS = {
     },
     {
       name: "Project / Inventory / Finance",
-      percent: 0,
+      percent: 30,
       status: "todo",
       items: [
         { name: "مدل Project + Task + Kanban", done: false },
@@ -181,6 +181,31 @@ window.PROGRESS = {
         { name: "Net Metering + تعرفه SATBA", done: false },
       ],
       next: "بعد از Quote",
+    },
+    {
+      name: "Phase G — Project Management",
+      percent: 88,
+      status: "in_progress",
+      items: [
+        { name: "Phase 1: Models + Import + Admin", done: true },
+        { name: "Phase 2: Workflow + RBAC + Portal API", done: true },
+        { name: "Tests: 16 green", done: true },
+        { name: "Phase 3-A/B: Internal UI + Theme alignment", done: true },
+        { name: "Phase 3-C: Portal Frontend (Projects)", done: true },
+        { name: "Phase 3-D: Dashboard KPI + Tickets + Meetings widget", done: true },
+        { name: "Phase 3-E: KPI linking + LeadsPage + ClientsPage + MeetingsPage", done: true },
+        { name: "Phase 3-F: Ticket Lifecycle (thread + status + reopen)", done: true },
+        { name: "Phase 3-G: Portal v2 — WBS L1 progress + Long-lead Procurement + Monthly Reports", done: false },
+        { name: "Phase 3-G: Hide budget from portal (EPC-F privacy)", done: false },
+        { name: "Phase 3-G: Calendar + Meeting reschedule with context", done: false },
+        { name: "Phase 3-H: Payments UI (admin entry)", done: false },
+        { name: "Phase 3-H: Document file upload (PDF attach)", done: false },
+        { name: "Phase 3-H: Milestone progress inline edit", done: false },
+        { name: "Phase 3-H: Project start_date/end_date from Schedule sheet", done: false },
+        { name: "Phase 3-H: Comments on documents/projects", done: false },
+        { name: "Phase 3-H: Notifications bell (new ticket/meeting)", done: false },
+      ],
+      next: "Phase 3-G: Portal v2 (WBS + Procurement + Reports) — WBS-CBS file analyzed, ready to build",
     },
   ],
 
@@ -191,5 +216,6 @@ window.PROGRESS = {
     { date: "2026-12-24", summary: "روز ۲: Plan model + ۴ تست محدودیت + Admin" },
     { date: "2026-12-24", summary: "روز ۳: Swagger UI + Invitation limits + ۴ تست" },
     { date: "2026-12-24", summary: "روز ۴: صفحه Tasks + صفحه AuditLogs" },
+    { date: "2026-12-25", summary: "Phase G Phase 3-F done (ticket lifecycle). Portal v2 planning: WBS-CBS file analyzed; pending: WBS L1 + procurement long-lead + monthly reports; budget to be hidden from portal (EPC-F privacy)" },
   ],
 };

@@ -10,6 +10,8 @@ import AuditLogList from '../components/AuditLogList'
 import LogsBarChart from '../components/LogsBarChart'
 import StatusDonut from '../components/StatusDonut'
 import QuickLinks from '../components/QuickLinks'
+import TicketsWidget from '../components/TicketsWidget'
+import MeetingRequestsWidget from '../components/MeetingRequestsWidget'
 
 export default function Dashboard() {
   const { user, logout } = useAuth()
@@ -18,6 +20,8 @@ export default function Dashboard() {
   const [leads, setLeads] = useState([])
   const [logs, setLogs] = useState([])
   const [online, setOnline] = useState(0)
+  const [tickets, setTickets] = useState([])
+  const [meetings, setMeetings] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -26,11 +30,15 @@ export default function Dashboard() {
       api.get('/crm/leads/', { params: { all: 'true' } }),
       api.get('/audit-logs/', { params: { page_size: 100 } }),
       api.get('/online-users/'),
-    ]).then(([t, l, a, o]) => {
+      api.get('/tickets/'),
+      api.get('/meeting-requests/'),
+    ]).then(([t, l, a, o, tk, mr]) => {
       if (t.status === 'fulfilled') setTenants(t.value.data.results ?? t.value.data)
       if (l.status === 'fulfilled') setLeads(l.value.data.results ?? l.value.data)
       if (a.status === 'fulfilled') setLogs(a.value.data.results ?? a.value.data)
       if (o.status === 'fulfilled') setOnline(o.value.data.count ?? 0)
+      if (tk.status === 'fulfilled') setTickets(tk.value.data.results ?? tk.value.data)
+      if (mr.status === 'fulfilled') setMeetings(mr.value.data.results ?? mr.value.data)
       setLoading(false)
     })
   }, [])
@@ -38,6 +46,8 @@ export default function Dashboard() {
   const totalUsers = tenants.reduce((s, t) => s + (t.users_count || 0), 0)
   const totalLeads = leads.length
   const totalClients = tenants.reduce((s, t) => s + (t.clients_count || 0), 0)
+  const openTickets = tickets.filter((t) => t.status === 'open').length
+  const pendingMeetings = meetings.filter((m) => m.status === 'pending').length
 
   if (loading) {
     return (
@@ -87,13 +97,14 @@ export default function Dashboard() {
       </header>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <KpiCard label="فضاهای کاری" value={tenants.length} icon="🏢" />
-        <KpiCard label="کاربران" value={totalUsers} icon="👤" accent="#2563eb" />
-        <KpiCard label="سرنخ‌ها" value={totalLeads} icon="🎯" accent="#16a34a" />
-        <KpiCard label="کارفرماها" value={totalClients} icon="🤝" accent="#d97706" />
-        <KpiCard label="لاگ‌های ممیزی" value={logs.length} icon="📋" accent="#7c3aed" />
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+        <KpiCard label="فضاهای کاری" value={tenants.length} icon="🏢" to="/settings?tab=tenants" />
+        <KpiCard label="کاربران" value={totalUsers} icon="👤" accent="#2563eb" to="/team" />
+        <KpiCard label="سرنخ‌ها" value={totalLeads} icon="🎯" accent="#16a34a" to="/leads" />
+        <KpiCard label="کارفرماها" value={totalClients} icon="🤝" accent="#d97706" to="/clients" />
+        <KpiCard label="لاگ‌های ممیزی" value={logs.length} icon="📋" accent="#7c3aed" to="/audit-logs" />
         <OnlineKpi count={online} />
+        <KpiCard label="تیکت‌های باز" value={openTickets} icon="🎫" accent="#dc2626" to="/tickets" />
       </div>
 
       {/* Charts row */}
@@ -102,6 +113,12 @@ export default function Dashboard() {
           <LogsBarChart logs={logs} />
         </div>
         <StatusDonut leads={leads} />
+      </div>
+
+      {/* Meetings + Tickets */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <TicketsWidget tickets={tickets.slice(0, 5)} totalCount={tickets.length} />
+        <MeetingRequestsWidget meetings={meetings.slice(0, 5)} pendingCount={pendingMeetings} />
       </div>
 
       {/* Two-column main */}

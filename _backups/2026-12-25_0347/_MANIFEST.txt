@@ -1,0 +1,12 @@
+Backup date: 2026-12-25T03:47:31.502175
+Source: D:\solset-ir\source
+
+OK  backend/db.sqlite3 -> db.sqlite3
+OK  backend/apps/projects -> apps_projects
+OK  backend/core -> core
+OK  backend/config -> config
+OK  backend/data -> backend_data
+OK  data -> root_data
+OK  docs -> docs
+OK  progress.js -> progress.js
+OK  frontend/src -> frontend_src

@@ -1,0 +1,121 @@
+from django.utils.dateparse import parse_datetime
+from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from apps.projects.models import Project, Ticket, TicketMessage, MeetingRequest
+from core.client_auth import IsClient
+from apps.projects.serializers import (
+    ProjectSerializer, ProjectDetailSerializer,
+    MilestoneSerializer, DocumentSerializer,
+    TicketSerializer, TicketMessageSerializer, MeetingRequestSerializer,
+)
+
+
+class PortalProjectViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    Client portal (PTS tenant, role=client).
+    MVP: any published project visible.
+    TODO Phase 3: link Client -> User, scope to that client's projects.
+    """
+    serializer_class = ProjectSerializer
+    permission_classes = [IsClient]
+    lookup_field = "code"
+
+    def get_queryset(self):
+        return Project.objects.filter(status="published").select_related("client")
+
+    def get_serializer_class(self):
+        if self.action == "retrieve":
+            return ProjectDetailSerializer
+        return ProjectSerializer
+
+    @action(detail=True, methods=["get"])
+    def milestones(self, request, code=None):
+        project = self.get_object()
+        return Response(MilestoneSerializer(project.milestones.all(), many=True).data)
+
+    @action(detail=True, methods=["get"])
+    def documents(self, request, code=None):
+        project = self.get_object()
+        qs = project.documents.filter(visibility="client")
+        return Response(DocumentSerializer(qs, many=True).data)
+
+    @action(detail=True, methods=["get", "post"])
+    def tickets(self, request, code=None):
+        project = self.get_object()
+        if request.method == "GET":
+            qs = project.tickets.filter(source=Ticket.Source.CLIENT)
+            return Response(TicketSerializer(qs, many=True).data)
+        subject = (request.data.get("subject") or "").strip()
+        body = (request.data.get("body") or "").strip()
+        if not subject or not body:
+            return Response({"detail": "subject and body required"}, status=400)
+        ticket = Ticket.objects.create(
+            project=project,
+            source=Ticket.Source.CLIENT,
+            subject=subject,
+            body=body,
+            priority=request.data.get("priority", Ticket.Priority.NORMAL),
+            created_by=None,
+            created_by_client=request._client,
+        )
+        return Response(TicketSerializer(ticket).data, status=201)
+
+    @action(detail=True, methods=["get"], url_path=r"tickets/(?P<ticket_id>\d+)")
+    def ticket_detail(self, request, code=None, ticket_id=None):
+        project = self.get_object()
+        ticket = project.tickets.filter(source=Ticket.Source.CLIENT, id=ticket_id).first()
+        if not ticket:
+            return Response({"detail": "ticket not found"}, status=404)
+        return Response(TicketSerializer(ticket).data)
+
+    @action(detail=True, methods=["post"], url_path=r"tickets/(?P<ticket_id>\d+)/messages")
+    def ticket_messages(self, request, code=None, ticket_id=None):
+        project = self.get_object()
+        ticket = project.tickets.filter(source=Ticket.Source.CLIENT, id=ticket_id).first()
+        if not ticket:
+            return Response({"detail": "ticket not found"}, status=404)
+        body = (request.data.get("body") or "").strip()
+        if not body:
+            return Response({"detail": "body required"}, status=400)
+        msg = TicketMessage.objects.create(
+            ticket=ticket,
+            author_client=request._client,
+            body=body,
+        )
+        return Response(TicketMessageSerializer(msg).data, status=201)
+
+    @action(detail=True, methods=["post"], url_path=r"tickets/(?P<ticket_id>\d+)/reopen")
+    def ticket_reopen(self, request, code=None, ticket_id=None):
+        project = self.get_object()
+        ticket = project.tickets.filter(source=Ticket.Source.CLIENT, id=ticket_id).first()
+        if not ticket:
+            return Response({"detail": "ticket not found"}, status=404)
+        if ticket.status != Ticket.Status.CLOSED:
+            return Response({"detail": "only closed tickets can be reopened"}, status=400)
+        ticket.status = Ticket.Status.OPEN
+        ticket.save(update_fields=["status", "updated_at"])
+        return Response(TicketSerializer(ticket).data)
+
+    @action(detail=True, methods=["get", "post"], url_path="meeting-requests")
+    def meeting_requests(self, request, code=None):
+        project = self.get_object()
+        if request.method == "GET":
+            return Response(MeetingRequestSerializer(project.meeting_requests.all(), many=True).data)
+        proposed = request.data.get("proposed_date")
+        purpose = (request.data.get("purpose") or "").strip()
+        if not proposed or not purpose:
+            return Response({"detail": "proposed_date and purpose required"}, status=400)
+        dt = parse_datetime(proposed)
+        if not dt:
+            return Response({"detail": "invalid proposed_date (ISO 8601)"}, status=400)
+        mr = MeetingRequest.objects.create(
+            project=project,
+            requested_by=None,
+            requested_by_client=request._client,
+            proposed_date=dt,
+            purpose=purpose,
+        )
+        return Response(MeetingRequestSerializer(mr).data, status=201)

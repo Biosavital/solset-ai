@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     # Local
     'core',
     'apps.crm',
+    'apps.projects',
 ]
 
 MIDDLEWARE = [

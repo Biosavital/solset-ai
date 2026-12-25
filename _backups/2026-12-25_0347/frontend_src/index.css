@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --brand: #7F1734;
+  --brand-dark: #4A0E20;
+  --brand-soft: #7F173415;
+  --brand-contrast: #ffffff;
+  --surface: #ffffff;
+  --surface-alt: #F1F1F1;
+  --text: #232323;
+  --text-muted: #8E8D8D;
+  --border: #8E8D8D40;
+}
+
+.dark {
+  --brand: #A81E42;
+  --brand-dark: #7F1734;
+  --brand-soft: #A81E4225;
+  --brand-contrast: #ffffff;
+  --surface: #1a1a1a;
+  --surface-alt: #242424;
+  --text: #f1f1f1;
+  --text-muted: #a0a0a0;
+  --border: #ffffff15;
+}
+
+body {
+  font-family: 'Vazirmatn', sans-serif;
+  background: var(--surface-alt);
+  color: var(--text);
+}
