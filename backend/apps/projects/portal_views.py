@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from apps.projects.models import Project, Ticket, TicketMessage, MeetingRequest
 from core.client_auth import IsClient
 from apps.projects.serializers import (
-    ProjectSerializer, ProjectDetailSerializer,
+    PortalProjectSerializer, PortalProjectDetailSerializer,
     MilestoneSerializer, DocumentSerializer,
     TicketSerializer, TicketMessageSerializer, MeetingRequestSerializer,
 )
@@ -19,17 +19,30 @@ class PortalProjectViewSet(viewsets.ReadOnlyModelViewSet):
     MVP: any published project visible.
     TODO Phase 3: link Client -> User, scope to that client's projects.
     """
-    serializer_class = ProjectSerializer
+    serializer_class = PortalProjectSerializer
     permission_classes = [IsClient]
     lookup_field = "code"
 
     def get_queryset(self):
-        return Project.objects.filter(status="published").select_related("client")
+        """فقط پروژه‌های کارفرمای فعلی."""
+        # ClientJWTAuthentication روی request._client می‌گذارد
+        client = getattr(self.request, '_client', None)
+        # اگر request.user خودش Client است
+        if client is None:
+            user = self.request.user
+            if user is not None and hasattr(user, 'company_name'):
+                client = user
+        if client is None:
+            return Project.objects.none()
+        return Project.objects.filter(
+            status="published",
+            client=client,
+        ).select_related("client")
 
     def get_serializer_class(self):
         if self.action == "retrieve":
-            return ProjectDetailSerializer
-        return ProjectSerializer
+            return PortalProjectDetailSerializer
+        return PortalProjectSerializer
 
     @action(detail=True, methods=["get"])
     def milestones(self, request, code=None):

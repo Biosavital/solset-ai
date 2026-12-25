@@ -163,6 +163,64 @@ class ProjectDetailSerializer(ProjectSerializer):
             "payments_count", "tickets_count", "meeting_requests_count", "overall_progress",
         )
 
+class PortalProjectSerializer(serializers.ModelSerializer):
+    """نسخه امن برای پورتال کارفرما — بدون بودجه و اطلاعات داخلی."""
+    client_name = serializers.CharField(source="client.company_name", read_only=True, default="")
+
+    class Meta:
+        model = Project
+        fields = (
+            "id", "code", "name", "client_name",
+            "status", "section",
+            "e_progress", "p_progress", "c_progress", "f_progress",
+            "start_date", "end_date",
+            "created_at", "updated_at",
+            # ❌ budget حذف
+            # ❌ lead حذف
+            # ❌ created_by حذف
+            # ❌ delay_cause حذف
+        )
+
+
+class PortalProjectDetailSerializer(PortalProjectSerializer):
+    """جزئیات امن برای پورتال."""
+    milestones_count = serializers.SerializerMethodField()
+    documents_count = serializers.SerializerMethodField()
+    documents_client_count = serializers.SerializerMethodField()
+    payments_count = serializers.SerializerMethodField()
+    tickets_count = serializers.SerializerMethodField()
+    meeting_requests_count = serializers.SerializerMethodField()
+    overall_progress = serializers.SerializerMethodField()
+
+    class Meta(PortalProjectSerializer.Meta):
+        fields = PortalProjectSerializer.Meta.fields + (
+            "description",
+            "milestones_count", "documents_count", "documents_client_count",
+            "payments_count", "tickets_count", "meeting_requests_count", "overall_progress",
+            # ❌ delay_cause حذف
+        )
+
+    def get_milestones_count(self, obj):
+        return obj.milestones.count()
+
+    def get_documents_count(self, obj):
+        return obj.documents.count()
+
+    def get_documents_client_count(self, obj):
+        return obj.documents.filter(visibility="client").count()
+
+    def get_payments_count(self, obj):
+        return obj.payments.count()
+
+    def get_tickets_count(self, obj):
+        return obj.tickets.count()
+
+    def get_meeting_requests_count(self, obj):
+        return obj.meeting_requests.count()
+
+    def get_overall_progress(self, obj):
+        return obj.overall_progress
+
     def get_milestones_count(self, obj):
         return obj.milestones.count()
 
