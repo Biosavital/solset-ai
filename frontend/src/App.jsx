@@ -22,6 +22,7 @@ import LeadsPage from './pages/LeadsPage'
 import ClientsPage from './pages/ClientsPage'
 import MeetingsPage from './pages/MeetingsPage'
 import TicketDetailPage from './pages/TicketDetailPage'
+import Join from './pages/Join'
 
 function Protected({ children }) {
   const { user, loading } = useAuth()
@@ -37,6 +38,7 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/join" element={<Join />} />
           <Route path="/" element={<Protected><Dashboard /></Protected>} />
           <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
           <Route path="/profile" element={<Protected><Profile /></Protected>} />

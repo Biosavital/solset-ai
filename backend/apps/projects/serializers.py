@@ -221,27 +221,6 @@ class PortalProjectDetailSerializer(PortalProjectSerializer):
     def get_overall_progress(self, obj):
         return obj.overall_progress
 
-    def get_milestones_count(self, obj):
-        return obj.milestones.count()
-
-    def get_documents_count(self, obj):
-        return obj.documents.count()
-
-    def get_documents_client_count(self, obj):
-        return obj.documents.filter(visibility="client").count()
-
-    def get_payments_count(self, obj):
-        return obj.payments.count()
-
-    def get_tickets_count(self, obj):
-        return obj.tickets.count()
-
-    def get_meeting_requests_count(self, obj):
-        return obj.meeting_requests.count()
-
-    def get_overall_progress(self, obj):
-        return obj.overall_progress
-
 
 class TransitionInputSerializer(serializers.Serializer):
     action = serializers.ChoiceField(
