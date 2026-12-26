@@ -24,20 +24,15 @@ class PortalProjectViewSet(viewsets.ReadOnlyModelViewSet):
     lookup_field = "code"
 
     def get_queryset(self):
-        """فقط پروژه‌های منتشرشده؛ برای توکن کارفرما محدود به همان Client."""
+        """فقط پروژه‌های منتشرشده که متعلق به Client JWT است."""
         client = getattr(self.request, '_client', None)
-        if client is not None:
-            return Project.objects.filter(
-                status="published",
-                client=client,
-            ).select_related("client")
-        user = getattr(self.request, 'user', None)
-        if user is not None and getattr(user, 'is_authenticated', False):
-            role = getattr(user, 'role', None)
-            if getattr(user, 'is_superuser', False) or (role and getattr(role, 'code', None) == 'client'):
-                return Project.objects.filter(status="published").select_related("client")
-        return Project.objects.none()
-
+        if client is None:
+            return Project.objects.none()
+        return Project.objects.filter(
+            status="published",
+            client=client,
+        ).select_related("client")
+      
     def get_serializer_class(self):
         if self.action == "retrieve":
             return PortalProjectDetailSerializer

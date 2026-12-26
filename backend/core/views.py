@@ -11,6 +11,7 @@ from rest_framework import status, generics, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework.decorators import action
 
 from core.models import User, Tenant, Invitation, CurrencyRate, Role, Client, AuditLog
 
@@ -41,14 +42,14 @@ from core.serializers import (
 
 
 def _role_perm(user, attr):
-    """سوپریوزر همیشه مجاز؛ کاربر بدون نقش (بنیان‌گذار قدیمی Tenant) مجاز؛ وگرنه پرچم نقش."""
+    """سوپریوزر همیشه مجاز؛ کاربر بدون نقش → رد."""
     if not user or not getattr(user, "is_authenticated", False):
         return False
     if getattr(user, "is_superuser", False):
         return True
     role = getattr(user, "role", None)
     if role is None:
-        return True
+        return False    # ← fail-closed
     return bool(getattr(role, attr, False))
 
 
@@ -347,7 +348,19 @@ class RoleViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user.tenant_id:
             raise ValidationError('شما به هیچ فضای کاری متصل نیستید.')
-        serializer.save(tenant=user.tenant)
+        code = secrets.token_urlsafe(32)
+        while Client.objects.filter(setup_token=code).exists():
+            code = secrets.token_urlsafe(32)
+
+        serializer.save(
+            tenant=user.tenant,
+            created_by=user,
+            password='',
+            is_active=False,
+            email_verified=False,
+            setup_token=code,
+            setup_token_expires_at=timezone.now() + timedelta(days=7),
+        )
 
     def perform_destroy(self, instance):
         if instance.is_system:
@@ -438,6 +451,57 @@ class ClientViewSet(viewsets.ModelViewSet):
         while Client.objects.filter(setup_token=code).exists():
             code = secrets.token_urlsafe(32)
 
+        serializer.save(
+            tenant=user.tenant,
+            created_by=user,
+            password='',
+            is_active=False,
+            email_verified=False,
+            setup_token=code,
+            setup_token_expires_at=timezone.now() + timedelta(days=7),
+        )
+
+    def create(self, request, *args, **kwargs):
+        """setup_token فقط یک بار در پاسخ ساخت برمی‌گردد."""
+        serializer = self.get_serializer(data=request.data)
+        ...
+
+    def create(self, request, *args, **kwargs):
+        """ setup_token فقط یک بار در پاسخ ساخت برمی‌گردد."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+
+        # Reload from DB — مقاوم‌تر از serializer.instance
+        email = request.data.get('email')
+        client = Client.objects.filter(email__iexact=email).first()
+
+        data = dict(serializer.data)
+        if client:
+            data['setup_token'] = client.setup_token
+            data['setup_token_expires_at'] = client.setup_token_expires_at
+        headers = self.get_success_headers(serializer.data)
+        return Response(data, status=status.HTTP_201_CREATED, headers=headers)
+    
+    def regenerate_setup_token(self, request, pk=None):
+        """اگر ادمین توکن را گم کرد، دوباره بسازد."""
+        client = self.get_object()
+        if client.is_active:
+            return Response(
+                {'detail': 'این حساب قبلاً فعال شده است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        code = secrets.token_urlsafe(32)
+        while Client.objects.filter(setup_token=code).exists():
+            code = secrets.token_urlsafe(32)
+        client.setup_token = code
+        client.setup_token_expires_at = timezone.now() + timedelta(days=7)
+        client.save(update_fields=['setup_token', 'setup_token_expires_at'])
+        return Response({
+            'setup_token': code,
+            'setup_token_expires_at': client.setup_token_expires_at,
+        })
+    
         serializer.save(
             tenant=user.tenant,
             created_by=user,
@@ -693,6 +757,7 @@ class TenantViewSet(viewsets.ReadOnlyModelViewSet):
             leads_count=Count('leads', distinct=True),
             clients_count=Count('clients', distinct=True),
         ).order_by('-created_at')
+
 class OnlineUsersView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -700,9 +765,19 @@ class OnlineUsersView(APIView):
         from datetime import timedelta
         from django.utils import timezone
         since = timezone.now() - timedelta(minutes=15)
-        qs = AuditLog.objects.filter(created_at__gte=since).exclude(actor_email='')
+
+        tenant_id = getattr(request.user, 'tenant_id', None)
+        if not tenant_id:
+            return Response({'count': 0, 'emails': []})
+
+        qs = AuditLog.objects.filter(
+            created_at__gte=since,
+            tenant_id=tenant_id,
+        ).exclude(actor_email='')
+
         emails = list(qs.values_list('actor_email', flat=True).distinct())
         return Response({'count': len(emails), 'emails': emails})
+
 class TeamMemberUpdateSerializer(drf_serializers.ModelSerializer):
     class Meta:
         model = User

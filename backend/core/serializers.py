@@ -107,6 +107,22 @@ class RegisterSerializer(serializers.ModelSerializer):
             **validated_data,
         )
 
+        # مؤسس Tenant تازه = ceo
+        if not invitation:
+            from core.models import Role
+            ceo = Role.objects.filter(tenant=tenant, code='ceo').first()
+            if ceo:
+                user.role = ceo
+                user.save(update_fields=['role'])
+
+        # پذیرش دعوت‌نامه (جدا از بلوک بالا)
+        if invitation:
+            invitation.is_accepted = True
+            invitation.accepted_by = user
+            invitation.accepted_at = timezone.now()
+            invitation.save()
+
+        return user
         if invitation:
             invitation.is_accepted = True
             invitation.accepted_by = user
@@ -253,12 +269,11 @@ class ClientAdminSerializer(serializers.ModelSerializer):
             'id', 'email', 'full_name', 'company_name',
             'phone', 'position', 'avatar_url',
             'is_active', 'email_verified',
-            'setup_token',
             'created_at', 'last_login_at',
         ]
         read_only_fields = [
             'id', 'is_active', 'email_verified',
-            'setup_token', 'created_at', 'last_login_at',
+            'created_at', 'last_login_at',
         ]
 
     def validate_email(self, value):
