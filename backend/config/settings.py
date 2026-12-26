@@ -6,8 +6,18 @@ import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = config('SECRET_KEY', default='dev-insecure-key-change-in-prod')
-DEBUG = config('DEBUG', default=True, cast=bool)
+DEBUG = config('DEBUG', default=False, cast=bool)
+SECRET_KEY = config('SECRET_KEY', default='')
+
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = 'dev-only-insecure-key-change-me-please-50-chars-min-xxxxxxxxxxx'
+    else:
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured(
+            'SECRET_KEY environment variable must be set when DEBUG=False'
+        )
+
 _INSECURE_SECRET_KEYS = {'dev-insecure-key-change-in-prod', 'change-me-in-production'}
 if not DEBUG and SECRET_KEY in _INSECURE_SECRET_KEYS:
     raise RuntimeError('SECRET_KEY ناامن است؛ در حالت DEBUG=False حتماً SECRET_KEY واقعی تنظیم کنید.')
