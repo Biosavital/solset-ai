@@ -172,7 +172,7 @@ class Client(models.Model):
     phone = models.CharField(max_length=20, blank=True)
     position = models.CharField(max_length=100, blank=True)
     avatar_url = models.URLField(blank=True, default='')
-    is_active = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
     email_verified = models.BooleanField(default=False)
     setup_token = models.CharField(max_length=64, blank=True, default='')
     setup_token_expires_at = models.DateTimeField(null=True, blank=True)
