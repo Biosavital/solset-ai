@@ -51,6 +51,7 @@ class TicketPermissionTests(TestCase):
             code="P1",
             name="Project 1",
             client=self.client_obj,
+            created_by=self.superuser,   # ← این خط
             status="published",
         )
 
