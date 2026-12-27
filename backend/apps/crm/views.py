@@ -27,7 +27,12 @@ class LeadViewSet(viewsets.ModelViewSet):
         if user.is_superuser:
             qs = Lead.objects.all()
         elif user.tenant_id:
-            qs = Lead.objects.filter(tenant_id=user.tenant_id)
+            role = getattr(user, 'role', None)
+            can_view_all = bool(role and (role.can_create_project or role.can_edit_project))
+            if can_view_all:
+                qs = Lead.objects.filter(tenant_id=user.tenant_id)
+            else:
+                qs = Lead.objects.filter(tenant_id=user.tenant_id, owner=user)
         else:
             return Lead.objects.none()
 
