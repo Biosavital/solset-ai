@@ -182,6 +182,9 @@ class MeetingRequestViewSet(viewsets.ReadOnlyModelViewSet):
         u = self.request.user
         if not u.is_superuser:
             qs = qs.filter(project__tenant_id=u.tenant_id)
+            role = getattr(u, "role", None)
+            if not (role and role.can_communicate_with_client):
+                qs = qs.filter(requested_by_client__isnull=True)
         status_filter = self.request.query_params.get("status")
         if status_filter:
             qs = qs.filter(status=status_filter)
