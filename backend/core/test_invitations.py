@@ -29,7 +29,7 @@ def _make_user(email, username, tenant=None, is_superuser=False):
 class InvitationLimitTests(TestCase):
     def setUp(self):
         self.tenant = Tenant.objects.create(name="Company A")
-        self.user = _make_user("admin@test.local", "admin", tenant=self.tenant)
+        self.user = _make_user("admin@test.local", "admin", tenant=self.tenant, is_superuser=True)
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
 
