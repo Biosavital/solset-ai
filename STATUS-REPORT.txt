@@ -1,0 +1,447 @@
+
+======================================================================
+  SOLSET-IR — STATUS REPORT
+======================================================================
+Generated: 2026-12-26 17:12:56
+Root:      D:\solset-ir\source
+Python:    3.12.10
+
+======================================================================
+  GIT
+======================================================================
+
+--- Branch ---
+main
+
+--- Last 20 commits ---
+bd15620 Phase A: F-A05 SECRET_KEY/DEBUG fix + verified /join flow
+0a1455b Option B: restrict portal to Client JWT only (no superuser access
+f388d4b Update: Fri 12/25/2026 19:33:37.78
+25a1033 fix: remove duplicate methods + add /join route
+78218a3 security: portal serializers without budget + client filtering
+67d5223 wip: Phase G work (Phase 1+3) + data + Phase_G_Notes
+f4497a2 wip: Phase G work (Phases 1-3-F) — before cleanup
+db75db9 docs(dashboard): update progress - day 4 complete (54%)
+0cafbee feat(ui): add Tasks and AuditLogs pages
+7accbe7 docs(dashboard): complete progress.js after day 3 - 48% done
+6e5cba3 feat(plans): enforce user limit on invitations + 4 tests
+d90282e feat: Phase F (plans, health, tests) + docs structure + dashboard
+125445a ES7+ React/Redux/React-Native snippets
+42e52b4 Phase E backend: ProjectLog model, CRUD, portal logs endpoint
+1707092 Phase D: Lead codes + Portal endpoints for clients
+bd615d2 Phase A: AuditLog base + CRUD signal logging
+ac18845 Phase A: AuditLog model, view, and login tracking
+bc00efc Phase 4a: Client model, separate JWT auth, portal/me endpoint
+f66bf7b Phase 2: Add RolesSettings page, RoleFormModal, role badge in header, permission checks
+f76b34e Phase 1: Refactor Dashboard into components, hooks and utilities
+
+--- Uncommitted changes ---
+?? _scripts/generate_status_report.ps1
+?? _scripts/generate_status_report.py
+?? backend/test_progress_update.bat
+
+--- Ahead of origin ---
+0
+
+--- All branches ---
+* main
+  remotes/origin/HEAD -> origin/main
+  remotes/origin/main
+
+======================================================================
+  ENVIRONMENT
+======================================================================
+
+--- Django version ---
+5.0
+
+--- Key packages ---
+Django                        5.0
+django-cors-headers           4.9.0
+djangorestframework           3.17.2
+djangorestframework_simplejwt 5.5.1
+drf-spectacular               0.30.0
+gunicorn                      27.0.1
+openpyxl                      3.1.5
+psycopg2-binary               2.9.13
+PyJWT                         2.15.1
+python-decouple               3.8
+whitenoise                    6.12.0
+
+--- Settings module ---
+config.settings
+
+--- DEBUG ---
+True
+
+--- Databases ---
+  default: django.db.backends.sqlite3
+    name: D:\solset-ir\source\backend\db.sqlite3
+
+======================================================================
+  MIGRATIONS
+======================================================================
+
+--- Pending (not applied) ---
+  (none — all applied)
+
+--- Migration files by app ---
+  core (7):
+    - 0001_initial.py
+    - 0002_invitation.py
+    - 0003_tenant_logo_url_tenant_primary_color_tenant_tagline_and_more.py
+    - 0004_role_user_role.py
+    - 0005_client.py
+    - 0006_tenant_code_alter_client_avatar_url_and_more.py
+    - 0007_plan_tenant_plan.py
+  crm (8):
+    - 0001_initial.py
+    - 0002_activity.py
+    - 0003_lead_tenant.py
+    - 0004_activity_due_date_activity_is_done.py
+    - 0005_lead_client.py
+    - 0006_activity_is_visible_to_client_lead_contract_number_and_more.py
+    - 0007_lead_code.py
+    - 0008_projectlog.py
+  projects (5):
+    - 0001_initial.py
+    - 0002_document_actual_date_document_description_and_more.py
+    - 0003_meetingrequest_ticket_ticketmessage_and_more.py
+    - 0004_meetingrequest_requested_by_client_and_more.py
+    - 0005_ticketmessage_author_client_and_more.py
+
+======================================================================
+  APPS & MODELS
+======================================================================
+  admin:
+    - LogEntry                       (3 records)
+  auth:
+    - Permission                     (96 records)
+    - Group                          (0 records)
+  contenttypes:
+    - ContentType                    (24 records)
+  sessions:
+    - Session                        (3 records)
+  core:
+    - Tenant                         (2 records)
+    - Role                           (25 records)
+    - User                           (5 records)
+    - Invitation                     (2 records)
+    - CurrencyRate                   (0 records)
+    - Client                         (3 records)
+    - AuditLog                       (72 records)
+    - Plan                           (4 records)
+  crm:
+    - Lead                           (10 records)
+    - Activity                       (3 records)
+    - ProjectLog                     (2 records)
+  projects:
+    - Project                        (1 records)
+    - Milestone                      (13 records)
+    - Payment                        (0 records)
+    - Document                       (84 records)
+    - ProjectWorkflowLog             (4 records)
+    - Ticket                         (3 records)
+    - TicketMessage                  (2 records)
+    - MeetingRequest                 (1 records)
+
+======================================================================
+  URLS
+======================================================================
+
+--- Top-level URL patterns ---
+  <URLResolver <URLPattern list> (admin:admin) 'admin/'>
+  <URLPattern 'api/health/' [name='health']>
+  <URLPattern 'api/schema/' [name='schema']>
+  <URLPattern 'api/docs/' [name='swagger-ui']>
+  <URLResolver <module 'core.urls' from 'D:\\solset-ir\\source\\backend\\core\\urls.py'> (None:None) 'api/'>
+  <URLResolver <module 'apps.crm.urls' from 'D:\\solset-ir\\source\\backend\\apps\\crm\\urls.py'> (None:None) 'api/crm/'>
+  <URLResolver <module 'apps.projects.urls' from 'D:\\solset-ir\\source\\backend\\apps\\projects\\urls.py'> (None:None) 'api/'>
+  <URLResolver <module 'apps.projects.portal_urls' from 'D:\\solset-ir\\source\\backend\\apps\\projects\\portal_urls.py'> (None:None) 'api/portal/'>
+  <URLPattern 'api/token/' [name='token_obtain_pair']>
+  <URLPattern 'api/token/refresh/' [name='token_refresh']>
+
+======================================================================
+  USERS
+======================================================================
+  Total: 5
+  [  1] admin@solset.local                       | super=True  | role=CTO (مدیر فن آوری) | tenant=1
+  [  7] member2@solset.local                     | super=False | role=other (سایر) | tenant=1
+  [  9] Client@solsel.local                      | super=False | role=client (کارفرما) | tenant=2
+  [ 10] limited-test@solset.local                | super=False | role=accountant (حسابدار) | tenant=1
+  [ 11] join-test@example.com                    | super=False | role=- (-) | tenant=1
+
+======================================================================
+  CLIENTS
+======================================================================
+  Total: 3
+  [1] شرکت آفتاب | email=client-test@solset.local | tenant=1
+  [2] PetroTechSan | email=Client@solsel.local | tenant=1
+  [3] ???? ??? ? | email=newclient4@example.com | tenant=1
+
+======================================================================
+  ROLES & PERMISSIONS
+======================================================================
+  Total: 25
+  [1] مدیر فن آوری                   | 10/10 perms
+        granted: can_view_all_projects, can_create_project, can_edit_project, can_delete_project, can_communicate_with_client, can_invite_client, can_manage_users, can_manage_roles, can_view_audit_log, can_view_all_money
+  [2] مدیر انرژی                     | 5/10 perms
+        granted: can_view_all_projects, can_create_project, can_edit_project, can_communicate_with_client, can_invite_client
+  [3] مدیر پروژه                     | 4/10 perms
+        granted: can_create_project, can_edit_project, can_communicate_with_client, can_invite_client
+  [4] سرپرست کارگاه                  | 1/10 perms
+        granted: can_view_all_projects
+  [5] مهندس طراح                     | 1/10 perms
+        granted: can_view_all_projects
+  [6] کارشناس تدارکات                | 1/10 perms
+        granted: can_view_all_projects
+  [7] افسر HSE                       | 1/10 perms
+        granted: can_view_all_projects
+  [8] کنترل کیفیت                    | 1/10 perms
+        granted: can_view_all_projects
+  [9] حسابدار                        | 2/10 perms
+        granted: can_view_all_projects, can_view_all_money
+  [10] کارشناس فروش                   | 3/10 perms
+        granted: can_view_all_projects, can_create_project, can_edit_project
+  [11] سایر                           | 1/10 perms
+        granted: can_view_all_projects
+  [90] مدیرعامل                       | 10/10 perms
+        granted: can_view_all_projects, can_create_project, can_edit_project, can_delete_project, can_communicate_with_client, can_invite_client, can_manage_users, can_manage_roles, can_view_audit_log, can_view_all_money
+  [91] مدیر طرح                       | 5/10 perms
+        granted: can_view_all_projects, can_create_project, can_edit_project, can_communicate_with_client, can_invite_client
+  [92] مدیر پروژه                     | 5/10 perms
+        granted: can_view_all_projects, can_create_project, can_edit_project, can_communicate_with_client, can_invite_client
+  [93] سرپرست کارگاه                  | 1/10 perms
+        granted: can_view_all_projects
+  [94] مهندس طراح                     | 1/10 perms
+        granted: can_view_all_projects
+  [95] کارشناس تدارکات                | 1/10 perms
+        granted: can_view_all_projects
+  [96] افسر HSE                       | 1/10 perms
+        granted: can_view_all_projects
+  [97] کنترل کیفیت                    | 1/10 perms
+        granted: can_view_all_projects
+  [98] حسابدار                        | 2/10 perms
+        granted: can_view_all_projects, can_view_all_money
+  [99] کارشناس فروش                   | 3/10 perms
+        granted: can_view_all_projects, can_create_project, can_edit_project
+  [100] سایر                           | 1/10 perms
+        granted: can_view_all_projects
+  [102] مدیر PMO                       | 5/10 perms
+        granted: can_view_all_projects, can_create_project, can_edit_project, can_delete_project, can_invite_client
+  [103] کارفرما                        | 1/10 perms
+        granted: can_view_all_projects
+  [104] برنامه ریزی و کنترل پروژه      | 3/10 perms
+        granted: can_view_all_projects, can_create_project, can_edit_project
+
+======================================================================
+  PROJECTS
+======================================================================
+  Total: 1
+  [DSP] Dehaghan 10 MW Solar Power Plant (EPCC-F)          | status=published | client=PetroTechSan
+
+======================================================================
+  LEADS
+======================================================================
+  Total: 10
+  [BRD-LD-H9SZV6S4] Test Portal Lead                         | status=new
+  [BRD-LD-4CWX4L4A] ستاره های شب                             | status=new
+  [] Test Lead Log                            | status=new
+  [] شهین صنعت                                | status=new
+  [] نیروگاه 1 مگاواتی دزفول                  | status=contacted
+  [] الهایی                                   | status=lost
+  [] منخحنریسر                                | status=qualified
+  [] نیروگاه خورشیدی 3 مگاواتی شوشتر          | status=new
+  [] نیروگاه 1 مگاواتی                        | status=new
+  [] نیروگاه خورشیدی 5 کیلوات                 | status=new
+
+======================================================================
+  TICKETS
+======================================================================
+  Total: 3
+  [3] source=internal | status=closed       | سلام
+  [2] source=client   | status=closed       | سلام
+  [1] source=internal | status=closed       | تغییر زبان
+
+======================================================================
+  FRONTEND — STRUCTURE
+======================================================================
+
+--- Pages ---
+  AuditLogs.jsx (4.1 KB)
+  ClientsPage.jsx (5.5 KB)
+  Dashboard.jsx (5.8 KB)
+  Join.jsx (5.6 KB)
+  LeadDetail.jsx (13.9 KB)
+  LeadForm.jsx (6.3 KB)
+  LeadsPage.jsx (7.7 KB)
+  Login.jsx (1.9 KB)
+  MeetingsPage.jsx (6.7 KB)
+  portal\PortalDashboard.jsx (5.7 KB)
+  portal\PortalLeadDetail.jsx (6.9 KB)
+  portal\PortalLogin.jsx (3.1 KB)
+  portal\PortalProjectDetail.jsx (20.5 KB)
+  portal\PortalProjects.jsx (4.0 KB)
+  portal\PortalTicketDetailPage.jsx (7.8 KB)
+  Profile.jsx (13.2 KB)
+  ProjectDetail.jsx (28.5 KB)
+  Projects.jsx (7.7 KB)
+  Register.jsx (4.5 KB)
+  RolesSettings.jsx (9.7 KB)
+  Settings.jsx (21.5 KB)
+  Tasks.jsx (5.8 KB)
+  Team.jsx (10.7 KB)
+  TicketDetailPage.jsx (9.8 KB)
+  TicketsPage.jsx (7.2 KB)
+
+--- Components ---
+  AuditLogList.jsx (2.3 KB)
+  Charts.jsx (6.6 KB)
+  dashboard\DashboardHeader.jsx (2.8 KB)
+  dashboard\KpiCards.jsx (1.8 KB)
+  dashboard\LeadFormModal.jsx (5.9 KB)
+  dashboard\LeadsTable.jsx (5.6 KB)
+  dashboard\LeadsToolbar.jsx (1.7 KB)
+  dashboard\OverdueBanner.jsx (0.9 KB)
+  dashboard\TasksWidget.jsx (6.0 KB)
+  KpiCard.jsx (1.0 KB)
+  LeadsTable.jsx (4.7 KB)
+  LogsBarChart.jsx (1.5 KB)
+  MeetingRequestsWidget.jsx (3.1 KB)
+  OnlineKpi.jsx (0.8 KB)
+  QuickLinks.jsx (1.3 KB)
+  RoleGuard.jsx (1.9 KB)
+  settings\RoleFormModal.jsx (6.9 KB)
+  StatusDonut.jsx (1.8 KB)
+  TicketsWidget.jsx (3.4 KB)
+
+--- Hooks ---
+  useBranding.js (0.8 KB)
+  useDebouncedValue.js (0.3 KB)
+  useLeads.js (2.6 KB)
+  useTasks.js (1.8 KB)
+  useTheme.js (0.2 KB)
+
+--- Context ---
+  AuthContext.jsx (1.1 KB)
+  ThemeContext.jsx (0.9 KB)
+
+--- API clients ---
+  client.js (0.9 KB)
+  portalClient.js (0.8 KB)
+
+--- App.jsx routes ---
+  /login
+  /join
+  /
+  /dashboard
+  /profile
+  /team
+  /roles
+  /leads/new
+  /leads/:id
+  /leads/:id/edit
+  /tasks
+  /audit-logs
+  /settings
+  /projects
+  /projects/:code
+  /portal/login
+  /portal/projects
+  /portal/projects/:code
+  /portal/projects/:code/tickets/:id
+  /portal
+  /tickets
+  /tickets/:id
+  /leads
+  /clients
+  /meetings
+  *
+
+--- App.jsx imports ---
+  Login <- ./pages/Login
+  Dashboard <- ./pages/Dashboard
+  LeadForm <- ./pages/LeadForm
+  LeadDetail <- ./pages/LeadDetail
+  Profile <- ./pages/Profile
+  Team <- ./pages/Team
+  RolesSettings <- ./pages/RolesSettings
+  Settings <- ./pages/Settings
+  Tasks <- ./pages/Tasks
+  AuditLogs <- ./pages/AuditLogs
+  PortalLogin <- ./pages/portal/PortalLogin
+  PortalProjects <- ./pages/portal/PortalProjects
+  PortalProjectDetail <- ./pages/portal/PortalProjectDetail
+  PortalTicketDetailPage <- ./pages/portal/PortalTicketDetailPage
+  Projects <- ./pages/Projects
+  ProjectDetail <- ./pages/ProjectDetail
+  TicketsPage <- ./pages/TicketsPage
+  LeadsPage <- ./pages/LeadsPage
+  ClientsPage <- ./pages/ClientsPage
+  MeetingsPage <- ./pages/MeetingsPage
+  TicketDetailPage <- ./pages/TicketDetailPage
+  Join <- ./pages/Join
+  RoleGuard <- ./components/RoleGuard
+
+======================================================================
+  PROGRESS.JS
+======================================================================
+  updated: 2026-12-25
+  phase: روز ۴ تمام شد — پایه سبک تقریباً کامل، ۱ روز باقی‌مانده
+  overallPercent: 71%
+
+--- Modules ---
+  [100%] پایه SaaS — done
+  [ 83%] Django 5 + DRF + JWT — done
+  [100%] مدل Lead + Activity + ProjectLog — done
+  [100%] مدل Plan + FK به Tenant — done
+  [100%] drf-spectacular نصب شد — done
+  [100%] Health endpoint (/api/health/) — done
+  [ 55%] صفحه Tasks (از useTasks hook) — todo
+  [  0%] صفحه Portal Dashboard — todo
+  [  0%] مدل Site (province, city, lat/lng, tariff) — todo
+  [  0%] مدل Design + Array + PanelPlacement — todo
+  [  0%] iran-irradiance.json (۲۰ شهر، mock NASA) — todo
+  [  0%] مدل BOMItem — todo
+  [ 30%] مدل Quote + QuoteItem — todo
+  [ 88%] مدل Project + Task + Kanban — in_progress
+
+======================================================================
+  RECENT MODIFICATIONS (LAST 24h)
+======================================================================
+
+--- Backend (24h) ---
+  12-26 11:27 | config\settings.py | 4.8 KB
+  12-26 11:08 | apps\projects\portal_views.py | 5.7 KB
+  12-26 11:05 | core\client_auth.py | 2.5 KB
+  12-26 10:30 | core\views.py | 26.9 KB
+  12-26 00:10 | core\serializers.py | 10.9 KB
+  12-25 17:47 | config\urls.py | 1.1 KB
+  12-25 17:47 | apps\crm\views.py | 4.4 KB
+  12-25 17:47 | apps\projects\views.py | 8.4 KB
+  12-25 17:47 | apps\projects\tests\test_patch_regressions.py | 7.4 KB
+  12-25 17:47 | apps\projects\services\workflow.py | 5.5 KB
+  12-25 17:47 | apps\projects\serializers.py | 8.4 KB
+  12-25 17:47 | apps\crm\serializers.py | 4.1 KB
+
+--- Frontend (24h) ---
+  12-25 17:47 | src\pages\LeadForm.jsx | 6.3 KB
+
+======================================================================
+  TODOs IN CODE
+======================================================================
+
+--- Backend TODOs ---
+  apps\projects\portal_views.py:20 — TODO Phase 3: link Client -> User, scope to that client's projects.
+
+--- Frontend TODOs ---
+  (none)
+
+======================================================================
+  FILE COUNTS
+======================================================================
+  Backend .py (excl. migrations, excl. venv): 58
+  Migration files: 20
+  Frontend .jsx/.js: 57
+  Docs .md: 13
+  Templates .md: 7

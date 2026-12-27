@@ -59,12 +59,11 @@ class PatchRegressionTests(TestCase):
         self.assertEqual(r.status_code, 200, r.content)
         self.assertIn("submit", r.json()["actions"])
 
-    def test_portal_role_client_sees_published_only(self):
+    def test_user_with_role_client_cannot_access_portal(self):
+        """Option B: User with role=client is REJECTED from portal.
+        Portal requires Client JWT, not User JWT."""
         r = self.api(self.client_user).get("/api/portal/projects/")
-        self.assertEqual(r.status_code, 200, r.content)
-        codes = [p["code"] for p in r.json()["results"]]
-        self.assertIn("REG-PUB1", codes)
-        self.assertNotIn("REG-DRAFT", codes)
+        self.assertEqual(r.status_code, 403, r.content)
 
     def test_portal_jwt_scoped_to_own_client_and_creates_ticket(self):
         tokens = create_client_tokens(self.client2)
@@ -79,12 +78,14 @@ class PatchRegressionTests(TestCase):
         t = Ticket.objects.get(id=r.json()["id"])
         self.assertEqual(t.created_by_client_id, self.client2.id)
 
-    def test_portal_role_client_ticket_creator_is_user(self):
-        r = self.api(self.client_user).post("/api/portal/projects/REG-PUB1/tickets/", {"subject": "Q", "body": "B"}, format="json")
-        self.assertEqual(r.status_code, 201, r.content)
-        t = Ticket.objects.get(id=r.json()["id"])
-        self.assertEqual(t.created_by_id, self.client_user.id)
-        self.assertIsNone(t.created_by_client_id)
+    def test_user_with_role_client_cannot_create_portal_ticket(self):
+        """Option B: User with role=client cannot create portal tickets."""
+        r = self.api(self.client_user).post(
+            "/api/portal/projects/REG-PUB1/tickets/",
+            {"subject": "Q", "body": "B"},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 403, r.content)
 
     def test_lead_create_ignores_project_fields_but_patch_keeps_them(self):
         c = self.api(self.planner)

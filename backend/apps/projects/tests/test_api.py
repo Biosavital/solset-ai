@@ -1,5 +1,6 @@
 from django.test import TestCase
 from rest_framework.test import APIClient
+from core.client_auth import create_client_tokens
 from django.contrib.auth import get_user_model
 
 from core.models import Tenant, Role, Client
@@ -76,6 +77,12 @@ class BaseProjectTest(TestCase):
     def api(self, user):
         c = APIClient()
         c.force_authenticate(user=user)
+        return c
+
+    def api_client(self, client):
+        c = APIClient()
+        tokens = create_client_tokens(client)
+        c.credentials(HTTP_AUTHORIZATION=f"Bearer {tokens['access']}")
         return c
 
 
@@ -175,14 +182,14 @@ class PermissionTests(BaseProjectTest):
     def test_client_can_access_portal_only_for_published(self):
         self.project.status = "published"
         self.project.save()
-        c = self.api(self.user_client)
+        c = self.api_client(self.project.client)
         r = c.get("/api/portal/projects/")
         self.assertEqual(r.status_code, 200)
         codes = [p["code"] for p in r.json()["results"]]
         self.assertIn("TEST-DRAFT", codes)
 
     def test_client_cannot_see_draft_in_portal(self):
-        c = self.api(self.user_client)
+        c = self.api_client(self.project.client)
         r = c.get("/api/portal/projects/")
         self.assertEqual(r.status_code, 200)
         codes = [p["code"] for p in r.json()["results"]]
@@ -203,7 +210,7 @@ class DocumentVisibilityTests(BaseProjectTest):
         self.project.save()
         Document.objects.create(project=self.project, name="int-doc", visibility="internal")
         Document.objects.create(project=self.project, name="cli-doc", visibility="client")
-        c = self.api(self.user_client)
+        c = self.api_client(self.project.client)
         r = c.get("/api/portal/projects/TEST-DRAFT/documents/")
         self.assertEqual(r.status_code, 200)
         names = [d["name"] for d in r.json()]
@@ -224,7 +231,7 @@ class TicketTests(BaseProjectTest):
     def test_client_creates_ticket(self):
         self.project.status = "published"
         self.project.save()
-        c = self.api(self.user_client)
+        c = self.api_client(self.project.client)
         r = c.post(
             "/api/portal/projects/TEST-DRAFT/tickets/",
             {"subject": "Client Q", "body": "Question about timeline"},
