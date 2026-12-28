@@ -20,7 +20,7 @@ class TicketPermissionTests(TestCase):
         self.tenant = Tenant.objects.create(code="T1", name="T1")
 
         self.role_pm, _ = Role.objects.update_or_create(
-            tenant=self.tenant, code="pm",
+            tenant=self.tenant, code="project_manager",
             defaults={
                 "name": "PM",
                 "can_communicate_with_client": True,
