@@ -92,7 +92,13 @@ class ProjectViewSet(viewsets.ReadOnlyModelViewSet):
     def tickets(self, request, code=None):
         project = self.get_object()
         if request.method == "GET":
-            return Response(TicketSerializer(project.tickets.all(), many=True).data)
+            qs = project.tickets.all()
+            u = request.user
+            if not u.is_superuser:
+                role = getattr(u, "role", None)
+                if not (role and role.can_communicate_with_client):
+                    qs = qs.filter(source=Ticket.Source.INTERNAL)
+            return Response(TicketSerializer(qs, many=True).data)
         subject = (request.data.get("subject") or "").strip()
         body = (request.data.get("body") or "").strip()
         if not subject or not body:
