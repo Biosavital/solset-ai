@@ -1,8 +1,9 @@
 from rest_framework import serializers
 from apps.projects.models import (
     Project, Milestone, Payment, Document,
-    ProjectWorkflowLog, Ticket, TicketMessage, MeetingRequest,
+    Ticket, TicketMessage, MeetingRequest,
 )
+from apps.workflow.models import WorkflowLog
 
 
 class MilestoneSerializer(serializers.ModelSerializer):
@@ -38,12 +39,11 @@ class WorkflowLogSerializer(serializers.ModelSerializer):
     actor_email = serializers.CharField(source="actor.email", read_only=True, default="")
 
     class Meta:
-        model = ProjectWorkflowLog
+        model = WorkflowLog
         fields = (
             "id", "action", "from_state", "to_state",
             "actor_email", "reason", "created_at",
         )
-
 
 class TicketMessageSerializer(serializers.ModelSerializer):
     author_email = serializers.SerializerMethodField()
@@ -245,7 +245,5 @@ class PortalProjectDetailSerializer(PortalProjectSerializer):
 
 
 class TransitionInputSerializer(serializers.Serializer):
-    action = serializers.ChoiceField(
-        choices=[c[0] for c in ProjectWorkflowLog.Action.choices]
-    )
+    action = serializers.CharField(max_length=32)
     reason = serializers.CharField(required=False, allow_blank=True, default="")

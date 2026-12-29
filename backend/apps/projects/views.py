@@ -15,9 +15,10 @@ from apps.projects.serializers import (
     WorkflowLogSerializer, TicketSerializer, TicketMessageSerializer, MeetingRequestSerializer,
     TransitionInputSerializer,
 )
-from apps.projects.services.workflow import (
+from apps.workflow.services import (
     WorkflowError, transition, available_actions, next_state_preview,
 )
+from apps.workflow.models import WorkflowLog
 
 
 class ProjectViewSet(viewsets.ReadOnlyModelViewSet):
@@ -59,8 +60,12 @@ class ProjectViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=["get"], url_path="workflow-logs")
     def workflow_logs(self, request, code=None):
         project = self.get_object()
-        return Response(WorkflowLogSerializer(project.workflow_logs.all(), many=True).data)
-
+        logs = WorkflowLog.objects.filter(
+            entity_type="project",
+            entity_id=str(project.pk),
+        ).order_by("created_at")
+        return Response(WorkflowLogSerializer(logs, many=True).data)
+    
     @action(detail=True, methods=["get"], url_path="available-actions")
     def available_actions_view(self, request, code=None):
         project = self.get_object()

@@ -157,6 +157,12 @@ class Document(models.Model):
         ordering = ["-uploaded_at"]
 
 class ProjectWorkflowLog(models.Model):
+    """
+    DEPRECATED: Use apps.workflow.models.WorkflowLog instead.
+    Kept for backward compatibility only (migrations reference it).
+    New code MUST use WorkflowLog. Will be removed in a future migration.
+    """
+
     class Action(models.TextChoices):
         SUBMIT = "submit", "Submit"
         APPROVE_PM = "approve_pm", "Approve by PM"

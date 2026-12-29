@@ -4,7 +4,10 @@ from core.client_auth import create_client_tokens
 from django.contrib.auth import get_user_model
 
 from core.models import Tenant, Role, Client
-from apps.projects.models import Project, Document, ProjectWorkflowLog
+from apps.projects.models import Project, Document
+from apps.workflow.models import WorkflowLog
+from django.core.management import call_command
+from io import StringIO
 
 User = get_user_model()
 
@@ -12,6 +15,9 @@ User = get_user_model()
 class BaseProjectTest(TestCase):
     @classmethod
     def setUpTestData(cls):
+        # Seed global workflow definitions (project/document/ticket/meeting)
+        call_command("seed_workflows", verbosity=0, stdout=StringIO())
+
         cls.brd = Tenant.objects.create(code="BRD", name="Bordeou")
         cls.pts = Tenant.objects.create(code="PTS", name="PTS")
 
@@ -111,7 +117,12 @@ class WorkflowTests(BaseProjectTest):
 
         self.project.refresh_from_db()
         self.assertEqual(self.project.status, "published")
-        self.assertEqual(ProjectWorkflowLog.objects.filter(project=self.project).count(), 4)
+        self.assertEqual(
+            WorkflowLog.objects.filter(
+                entity_type="project", entity_id=str(self.project.pk)
+            ).count(),
+            4,
+        )
 
     def test_wrong_role_for_submit(self):
         c = self.api(self.user_pm)

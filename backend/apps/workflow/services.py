@@ -15,7 +15,6 @@ _ENTITY_TYPE_MAP = {
 
 
 def entity_type_for(entity):
-    """Map model instance class name to entity_type key."""
     cls_name = entity.__class__.__name__
     if cls_name not in _ENTITY_TYPE_MAP:
         raise WorkflowError(f"No entity_type mapping for {cls_name}")
@@ -23,10 +22,6 @@ def entity_type_for(entity):
 
 
 def get_workflow(entity_type, tenant=None):
-    """
-    Get active workflow for entity_type.
-    Prefer tenant-specific; fall back to global (tenant=None).
-    """
     if tenant is not None:
         wf = Workflow.objects.filter(
             entity_type=entity_type, tenant=tenant, is_active=True
@@ -38,8 +33,18 @@ def get_workflow(entity_type, tenant=None):
     ).first()
 
 
+def _can_access_tenant(entity, actor):
+    """Defense-in-depth: actor must be in same tenant as entity."""
+    if getattr(actor, "is_superuser", False):
+        return True
+    entity_tenant_id = getattr(entity, "tenant_id", None)
+    actor_tenant_id = getattr(actor, "tenant_id", None)
+    if entity_tenant_id is None or actor_tenant_id is None:
+        return True
+    return entity_tenant_id == actor_tenant_id
+
+
 def _actor_can_perform(actor, transition):
-    """Check if actor's role code is in the transition's allowed roles."""
     if getattr(actor, "is_superuser", False):
         return True
     role = getattr(actor, "role", None)
@@ -56,12 +61,9 @@ def _find_transition(wf, from_state, action):
 
 
 def transition(entity, action_code, actor, reason=""):
-    """
-    Execute a workflow transition.
-    
-    Returns the created WorkflowLog.
-    Raises WorkflowError on any validation failure.
-    """
+    if not _can_access_tenant(entity, actor):
+        raise WorkflowError("permission denied: entity is not in your tenant")
+
     entity_type = entity_type_for(entity)
     tenant = getattr(entity, "tenant", None)
     wf = get_workflow(entity_type, tenant=tenant)
@@ -82,9 +84,7 @@ def transition(entity, action_code, actor, reason=""):
         )
 
     if t.get("requires_reason") and not reason:
-        raise WorkflowError(
-            f"Reason is required for action '{action_code}'"
-        )
+        raise WorkflowError(f"Reason is required for action '{action_code}'")
 
     old_state = entity.status
     entity.status = t["to"]
@@ -103,7 +103,8 @@ def transition(entity, action_code, actor, reason=""):
 
 
 def available_actions(entity, actor):
-    """Return list of action codes that actor can perform on entity."""
+    if not _can_access_tenant(entity, actor):
+        return []
     entity_type = entity_type_for(entity)
     tenant = getattr(entity, "tenant", None)
     wf = get_workflow(entity_type, tenant=tenant)
@@ -118,7 +119,8 @@ def available_actions(entity, actor):
 
 
 def next_state_preview(entity, actor):
-    """Return dict {action: next_state} for all available actions."""
+    if not _can_access_tenant(entity, actor):
+        return {}
     entity_type = entity_type_for(entity)
     tenant = getattr(entity, "tenant", None)
     wf = get_workflow(entity_type, tenant=tenant)

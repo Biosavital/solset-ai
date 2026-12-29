@@ -1,4 +1,10 @@
 """
+DEPRECATED: Use apps.workflow.services instead.
+
+Kept for backward compatibility only (legacy code / tests may import).
+New code MUST use apps.workflow.services.
+"""
+"""
 Workflow state machine for Project.
 
 States: draft -> pending_pm -> pending_pmo -> approved -> published

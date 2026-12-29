@@ -1,7 +1,9 @@
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase
+from io import StringIO
 from rest_framework.test import APIClient
 
 from apps.crm.models import Lead
@@ -15,6 +17,8 @@ User = get_user_model()
 class PatchRegressionTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        call_command("seed_workflows", verbosity=0, stdout=StringIO())
+
         cls.brd = Tenant.objects.create(code="BRD", name="Bordeou")
         cls.pts = Tenant.objects.create(code="PTS", name="PTS Client Tenant")
         cls.role_planner = Role.objects.get_or_create(tenant=cls.brd, code="planner", defaults={"name":"Planner"})[0]
