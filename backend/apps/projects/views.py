@@ -13,6 +13,7 @@ from apps.projects.serializers import (
     ProjectSerializer, ProjectDetailSerializer,
     MilestoneSerializer, DocumentSerializer, PaymentSerializer,
     WorkflowLogSerializer, TicketSerializer, TicketMessageSerializer, MeetingRequestSerializer,
+    ProcurementItemSerializer, ProgressSnapshotSerializer,
     TransitionInputSerializer,
 )
 from apps.workflow.services import (
@@ -78,6 +79,20 @@ class ProjectViewSet(viewsets.ReadOnlyModelViewSet):
     def milestones(self, request, code=None):
         project = self.get_object()
         return Response(MilestoneSerializer(project.milestones.all(), many=True).data)
+
+    @action(detail=True, methods=["get"])
+    def procurement(self, request, code=None):
+        project = self.get_object()
+        return Response(
+            ProcurementItemSerializer(project.procurement_items.all(), many=True).data
+        )
+
+    @action(detail=True, methods=["get"])
+    def reports(self, request, code=None):
+        project = self.get_object()
+        return Response(
+            ProgressSnapshotSerializer(project.progress_snapshots.all(), many=True).data
+        )
 
     @action(detail=True, methods=["get"])
     def documents(self, request, code=None):

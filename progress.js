@@ -7,9 +7,9 @@
 
 window.PROGRESS = {
   project: "Solset-IR",
-  updated: "2026-12-25",
-  phase: "روز ۴ تمام شد — پایه سبک تقریباً کامل، ۱ روز باقی‌مانده",
-  overallPercent: 71,
+  updated: "2026-12-29",
+  phase: "Phase 3-G Portal v2 — بک‌اند + تب‌های پورتال پیاده‌سازی شد؛ منتظر فایل WBS-CBS برای ورود داده واقعی",
+  overallPercent: 74,
 
   modules: [
     {
@@ -184,7 +184,7 @@ window.PROGRESS = {
     },
     {
       name: "Phase G — Project Management",
-      percent: 88,
+      percent: 93,
       status: "in_progress",
       items: [
         { name: "Phase 1: Models + Import + Admin", done: true },
@@ -195,8 +195,11 @@ window.PROGRESS = {
         { name: "Phase 3-D: Dashboard KPI + Tickets + Meetings widget", done: true },
         { name: "Phase 3-E: KPI linking + LeadsPage + ClientsPage + MeetingsPage", done: true },
         { name: "Phase 3-F: Ticket Lifecycle (thread + status + reopen)", done: true },
-        { name: "Phase 3-G: Portal v2 — WBS L1 progress + Long-lead Procurement + Monthly Reports", done: false },
-        { name: "Phase 3-G: Hide budget from portal (EPC-F privacy)", done: false },
+        { name: "Phase 3-G: Backend Portal v2 — Milestone.weight, ProcurementItem, ProgressSnapshot + portal APIs + 9 tests", done: true },
+        { name: "Phase 3-G: Portal v2 tabs — WBS progress, Long-lead Procurement, Monthly Reports", done: true },
+        { name: "Phase 3-G: Hide budget/currency from portal (EPC-F privacy) + test", done: true },
+        { name: "Phase 3-G: import_portal_v2 command + template (data/template/portal_v2.xlsx)", done: true },
+        { name: "Phase 3-G: Import real WBS weights + long-lead items from DSP-WBS-CBS file (source file missing)", done: false },
         { name: "Phase 3-G: Calendar + Meeting reschedule with context", done: false },
         { name: "Phase 3-H: Payments UI (admin entry)", done: false },
         { name: "Phase 3-H: Document file upload (PDF attach)", done: false },
@@ -205,7 +208,7 @@ window.PROGRESS = {
         { name: "Phase 3-H: Comments on documents/projects", done: false },
         { name: "Phase 3-H: Notifications bell (new ticket/meeting)", done: false },
       ],
-      next: "Phase 3-G: Portal v2 (WBS + Procurement + Reports) — WBS-CBS file analyzed, ready to build",
+      next: "Phase 3-G: import real weights + long-lead items (need DSP-WBS-CBS-Rev00-5.xlsx) then Phase 3-H",
     },
   ],
 
@@ -217,5 +220,6 @@ window.PROGRESS = {
     { date: "2026-12-24", summary: "روز ۳: Swagger UI + Invitation limits + ۴ تست" },
     { date: "2026-12-24", summary: "روز ۴: صفحه Tasks + صفحه AuditLogs" },
     { date: "2026-12-25", summary: "Phase G Phase 3-F done (ticket lifecycle). Portal v2 planning: WBS-CBS file analyzed; pending: WBS L1 + procurement long-lead + monthly reports; budget to be hidden from portal (EPC-F privacy)" },
+    { date: "2026-12-29", summary: "Workflow migration ProjectWorkflowLog → WorkflowLog committed + auto-seed migrations (0002_seed_workflows, 0003_migrate_project_logs), tests 73 green. Phase 3-G Portal v2 backend + portal tabs (WBS / Procurement / Reports) + 9 tests." },
   ],
 };

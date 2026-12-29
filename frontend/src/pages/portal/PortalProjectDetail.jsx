@@ -79,6 +79,9 @@ export default function PortalProjectDetail() {
 
   const TABS = [
     { key: 'overview', label: 'نمای کلی' },
+    { key: 'wbs', label: 'پیشرفت (WBS)' },
+    { key: 'procurement', label: `سفارش‌های کلیدی (${project.procurement_count || 0})` },
+    { key: 'reports', label: `گزارش‌های ماهانه (${project.reports_count || 0})` },
     { key: 'milestones', label: `مایلستون‌ها (${project.milestones_count || 0})` },
     { key: 'documents', label: `مدارک (${project.documents_client_count || 0})` },
     { key: 'tickets', label: 'تیکت‌ها' },
@@ -136,6 +139,9 @@ export default function PortalProjectDetail() {
 
       <main className="max-w-5xl mx-auto px-4 py-6">
         {tab === 'overview' && <OverviewTab project={project} />}
+        {tab === 'wbs' && <WbsTab code={code} />}
+        {tab === 'procurement' && <ProcurementTab code={code} />}
+        {tab === 'reports' && <ReportsTab code={code} />}
         {tab === 'milestones' && <MilestonesTab code={code} />}
         {tab === 'documents' && <DocumentsTab code={code} />}
         {tab === 'tickets' && <TicketsTab code={code} />}
@@ -203,6 +209,279 @@ function OverviewTab({ project }) {
           </div>
         )}
       </Card>
+    </div>
+  )
+}
+
+const PROCUREMENT_STATUS = {
+  not_started: { label: 'شروع نشده', cls: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' },
+  po_issued: { label: 'سفارش صادر شده', cls: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-200' },
+  in_production: { label: 'در تولید', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200' },
+  in_transit: { label: 'در حمل', cls: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200' },
+  delivered: { label: 'تحویل شده', cls: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200' },
+  delayed: { label: 'تاخیر', cls: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200' },
+}
+
+const fmtMonth = (d) => d
+  ? new Date(d).toLocaleDateString('fa-IR', { year: 'numeric', month: 'long' })
+  : '—'
+
+function WbsTab({ code }) {
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    portalApi.get(`/portal/projects/${code}/wbs/`)
+      .then(({ data }) => setData(data))
+      .catch(() => setData({ items: [], weighted_progress: null }))
+      .finally(() => setLoading(false))
+  }, [code])
+
+  if (loading) {
+    return <div className="p-4" style={{ color: 'var(--text-muted)' }}>در حال بارگذاری...</div>
+  }
+  const items = data?.items || []
+  const weighted = data?.weighted_progress
+  const totalWeight = items.reduce((sum, m) => sum + Number(m.weight || 0), 0)
+
+  if (!items.length) {
+    return (
+      <div className="rounded-xl shadow-sm p-6 text-sm" style={{ ...CARD_STYLE, color: 'var(--text-muted)' }}>
+        وزن فازهای WBS هنوز ثبت نشده است.
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+              پیشرفت وزنی پروژه (بر اساس وزن فازهای WBS)
+            </div>
+            <div className="text-3xl font-bold">
+              {weighted == null ? '—' : `${weighted}%`}
+            </div>
+          </div>
+          <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            مجموع وزن‌ها: {totalWeight}%
+          </div>
+        </div>
+        {weighted != null && (
+          <div className="w-full rounded-full h-2.5 overflow-hidden mt-4" style={{ background: 'var(--surface-alt)' }}>
+            <div className="h-full" style={{ width: `${Math.min(100, weighted)}%`, background: 'var(--brand)' }} />
+          </div>
+        )}
+      </Card>
+
+      <div className="rounded-xl shadow-sm overflow-hidden" style={CARD_STYLE}>
+        <table className="w-full text-sm">
+          <thead style={{ background: 'var(--surface-alt)', borderBottom: '1px solid var(--border)' }}>
+            <tr>
+              <th className="text-right px-4 py-3">فاز</th>
+              <th className="text-right px-4 py-3">وزن</th>
+              <th className="text-right px-4 py-3">پیشرفت</th>
+              <th className="text-right px-4 py-3">سهم در پیشرفت</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map(m => {
+              const w = Number(m.weight || 0)
+              const contribution = w * Number(m.progress || 0) / 100
+              return (
+                <tr key={m.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                  <td className="px-4 py-3 font-medium">{m.name}</td>
+                  <td className="px-4 py-3 font-semibold" dir="ltr">{w}%</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-24 rounded-full h-2" style={{ background: 'var(--surface-alt)' }}>
+                        <div
+                          className="h-full rounded-full"
+                          style={{ width: `${Math.min(100, m.progress)}%`, background: 'var(--brand)' }}
+                        />
+                      </div>
+                      <span className="text-xs">{m.progress}%</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-xs" style={{ color: 'var(--text-muted)' }} dir="ltr">
+                    {contribution.toFixed(1)}%
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function ProcurementTab({ code }) {
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    portalApi.get(`/portal/projects/${code}/procurement/`)
+      .then(({ data }) => setItems(Array.isArray(data) ? data : []))
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false))
+  }, [code])
+
+  if (loading) {
+    return <div className="p-4" style={{ color: 'var(--text-muted)' }}>در حال بارگذاری...</div>
+  }
+  if (!items.length) {
+    return (
+      <div className="rounded-xl shadow-sm p-6 text-sm" style={{ ...CARD_STYLE, color: 'var(--text-muted)' }}>
+        سفارش کلیدی ثبت نشده است.
+      </div>
+    )
+  }
+
+  const today = new Date()
+  const delivered = items.filter(i => i.status === 'delivered').length
+  const delayed = items.filter(i => i.status === 'delayed').length
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl shadow-sm p-4 text-xs flex flex-wrap gap-4" style={{ ...CARD_STYLE, color: 'var(--text-muted)' }}>
+        <span>کل اقلام کلیدی: <b style={{ color: 'var(--text)' }}>{items.length}</b></span>
+        <span>تحویل‌شده: <b style={{ color: 'var(--text)' }}>{delivered}</b></span>
+        <span>دارای تاخیر: <b style={{ color: 'var(--text)' }}>{delayed}</b></span>
+      </div>
+
+      <div className="rounded-xl shadow-sm overflow-x-auto" style={CARD_STYLE}>
+        <table className="w-full text-sm">
+          <thead style={{ background: 'var(--surface-alt)', borderBottom: '1px solid var(--border)' }}>
+            <tr>
+              <th className="text-right px-4 py-3">قلم</th>
+              <th className="text-right px-4 py-3">فاز</th>
+              <th className="text-right px-4 py-3">تاریخ سفارش</th>
+              <th className="text-right px-4 py-3">تحویل مورد انتظار</th>
+              <th className="text-right px-4 py-3">تحویل واقعی</th>
+              <th className="text-right px-4 py-3">وضعیت</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map(i => {
+              const st = PROCUREMENT_STATUS[i.status] || { label: i.status, cls: 'bg-gray-100 text-gray-700' }
+              const overdue = i.expected_delivery && !i.actual_delivery &&
+                i.status !== 'delivered' && new Date(i.expected_delivery) < today
+              return (
+                <tr key={i.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                  <td className="px-4 py-3">
+                    <div className="font-medium">{i.name}</div>
+                    {i.description && (
+                      <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{i.description}</div>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-xs font-mono" dir="ltr" style={{ color: 'var(--text-muted)' }}>
+                    {i.wbs_code || '—'}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">{fmtDate(i.po_date)}</td>
+                  <td className="px-4 py-3 whitespace-nowrap" style={overdue ? { color: '#dc2626', fontWeight: 600 } : undefined}>
+                    {fmtDate(i.expected_delivery)}{overdue ? ' (معوق)' : ''}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">{fmtDate(i.actual_delivery)}</td>
+                  <td className="px-4 py-3">
+                    <span className={`text-xs px-2 py-0.5 rounded-full whitespace-nowrap ${st.cls}`}>
+                      {st.label}
+                    </span>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function ReportsTab({ code }) {
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    portalApi.get(`/portal/projects/${code}/reports/`)
+      .then(({ data }) => setItems(Array.isArray(data) ? data : []))
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false))
+  }, [code])
+
+  if (loading) {
+    return <div className="p-4" style={{ color: 'var(--text-muted)' }}>در حال بارگذاری...</div>
+  }
+  if (!items.length) {
+    return (
+      <div className="rounded-xl shadow-sm p-6 text-sm" style={{ ...CARD_STYLE, color: 'var(--text-muted)' }}>
+        گزارش ماهانه‌ای ثبت نشده است.
+      </div>
+    )
+  }
+
+  const chronological = [...items].reverse()
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <h2 className="text-sm font-semibold mb-4">روند پیشرفت کلی</h2>
+        <div className="flex items-end gap-3 h-40 overflow-x-auto">
+          {chronological.map(r => (
+            <div key={r.id} className="flex flex-col items-center justify-end h-full min-w-[48px] flex-1">
+              <span className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>{r.overall_progress}%</span>
+              <div
+                className="w-8 rounded-t-md"
+                style={{ height: `${Math.max(4, Math.min(100, r.overall_progress))}%`, background: 'var(--brand)' }}
+              />
+              <span className="text-[11px] mt-1 whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>
+                {fmtMonth(r.period)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <div className="space-y-3">
+        {items.map(r => (
+          <Card key={r.id}>
+            <div className="flex justify-between items-center gap-3 mb-3">
+              <h3 className="font-semibold">{fmtMonth(r.period)}</h3>
+              <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'var(--surface-alt)', color: 'var(--text-muted)' }}>
+                پیشرفت کلی: {r.overall_progress}%
+              </span>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm mb-3">
+              {[
+                { label: 'مهندسی (E)', value: r.e_progress },
+                { label: 'تامین (P)', value: r.p_progress },
+                { label: 'ساخت (C)', value: r.c_progress },
+                { label: 'مالی (F)', value: r.f_progress },
+              ].map(item => (
+                <div key={item.label} className="rounded-lg p-3" style={{ background: 'var(--surface-alt)' }}>
+                  <div className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>{item.label}</div>
+                  <div className="font-semibold">{item.value}%</div>
+                </div>
+              ))}
+            </div>
+            {r.narrative && (
+              <p className="text-sm whitespace-pre-wrap leading-7">{r.narrative}</p>
+            )}
+            {r.file && (
+              <a
+                href={r.file}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-block mt-3 text-sm underline"
+                style={{ color: 'var(--brand)' }}
+              >
+                دانلود فایل گزارش
+              </a>
+            )}
+          </Card>
+        ))}
+      </div>
     </div>
   )
 }
@@ -361,7 +640,15 @@ function TicketsTab({ code }) {
       .finally(() => setLoading(false))
   }
 
-  useEffect(() => { load() }, [code])
+  useEffect(() => {
+    let cancelled = false
+    portalApi.get(`/portal/projects/${code}/tickets/`)
+      .then(({ data }) => {
+        if (!cancelled) setItems(Array.isArray(data) ? data : (data.results || []))
+      })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [code])
 
   async function submit(e) {
     e.preventDefault()
@@ -467,7 +754,15 @@ function MeetingsTab({ code }) {
       .finally(() => setLoading(false))
   }
 
-  useEffect(() => { load() }, [code])
+  useEffect(() => {
+    let cancelled = false
+    portalApi.get(`/portal/projects/${code}/meeting-requests/`)
+      .then(({ data }) => {
+        if (!cancelled) setItems(Array.isArray(data) ? data : (data.results || []))
+      })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [code])
 
   async function submit(e) {
     e.preventDefault()

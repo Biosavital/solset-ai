@@ -81,6 +81,15 @@ class Project(models.Model):
     def overall_progress(self) -> int:
         return (self.e_progress + self.p_progress + self.c_progress + self.f_progress) // 4
 
+    @property
+    def weighted_progress(self):
+        """Weighted progress across WBS L1 milestones. None if no weights set."""
+        items = list(self.milestones.filter(weight__gt=0))
+        total = sum(float(m.weight) for m in items)
+        if total <= 0:
+            return None
+        return round(sum(float(m.weight) * m.progress for m in items) / total, 1)
+
 
 class Milestone(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="milestones")
@@ -89,6 +98,10 @@ class Milestone(models.Model):
     due_date = models.DateField(null=True, blank=True)
     completed_at = models.DateField(null=True, blank=True)
     progress = models.PositiveSmallIntegerField(default=0)
+    weight = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0,
+        help_text="WBS L1 weight in percent (used for weighted progress)",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -279,3 +292,86 @@ class MeetingRequest(models.Model):
 
     def __str__(self):
         return f"meeting for {self.project.code}"
+
+
+class ProcurementItem(models.Model):
+    """Long-lead procurement item shown in the client portal."""
+
+    class Status(models.TextChoices):
+        NOT_STARTED = "not_started", "Not Started"
+        PO_ISSUED = "po_issued", "PO Issued"
+        IN_PRODUCTION = "in_production", "In Production"
+        IN_TRANSIT = "in_transit", "In Transit"
+        DELIVERED = "delivered", "Delivered"
+        DELAYED = "delayed", "Delayed"
+
+    project = models.ForeignKey(
+        Project, on_delete=models.CASCADE, related_name="procurement_items",
+    )
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default="")
+    wbs_code = models.CharField(
+        max_length=16, blank=True, default="",
+        help_text="WBS L1 code, e.g. DSP-3",
+    )
+    # Internal-only fields (not exposed to the portal)
+    vendor = models.CharField(max_length=200, blank=True, default="")
+    po_number = models.CharField(max_length=64, blank=True, default="")
+
+    po_date = models.DateField(null=True, blank=True)
+    expected_delivery = models.DateField(null=True, blank=True)
+    actual_delivery = models.DateField(null=True, blank=True)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.NOT_STARTED,
+        db_index=True,
+    )
+    is_long_lead = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["expected_delivery", "id"]
+        indexes = [
+            models.Index(fields=["project", "is_long_lead", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.project.code} :: {self.name} [{self.status}]"
+
+
+class ProgressSnapshot(models.Model):
+    """Monthly progress report snapshot (E/P/C/F + narrative + optional file)."""
+
+    project = models.ForeignKey(
+        Project, on_delete=models.CASCADE, related_name="progress_snapshots",
+    )
+    period = models.DateField(help_text="First day of the reporting month")
+    e_progress = models.PositiveSmallIntegerField(default=0)
+    p_progress = models.PositiveSmallIntegerField(default=0)
+    c_progress = models.PositiveSmallIntegerField(default=0)
+    f_progress = models.PositiveSmallIntegerField(default=0)
+    narrative = models.TextField(blank=True, default="")
+    file = models.FileField(
+        upload_to="projects/reports/%Y/%m/", null=True, blank=True,
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="progress_snapshots",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-period"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project", "period"], name="uniq_progress_snapshot_period",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.project.code} @ {self.period:%Y-%m}"
+
+    @property
+    def overall_progress(self) -> int:
+        return (self.e_progress + self.p_progress + self.c_progress + self.f_progress) // 4

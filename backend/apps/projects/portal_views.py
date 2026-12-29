@@ -10,6 +10,7 @@ from apps.projects.serializers import (
     PortalProjectSerializer, PortalProjectDetailSerializer,
     MilestoneSerializer, DocumentSerializer,
     TicketSerializer, TicketMessageSerializer, MeetingRequestSerializer,
+    PortalProcurementItemSerializer, PortalProgressSnapshotSerializer,
 )
 
 
@@ -42,6 +43,30 @@ class PortalProjectViewSet(viewsets.ReadOnlyModelViewSet):
     def milestones(self, request, code=None):
         project = self.get_object()
         return Response(MilestoneSerializer(project.milestones.all(), many=True).data)
+
+    @action(detail=True, methods=["get"])
+    def wbs(self, request, code=None):
+        """WBS L1 phases with weights + weighted progress."""
+        project = self.get_object()
+        items = project.milestones.filter(weight__gt=0).order_by("name")
+        return Response({
+            "items": MilestoneSerializer(items, many=True).data,
+            "weighted_progress": project.weighted_progress,
+        })
+
+    @action(detail=True, methods=["get"])
+    def procurement(self, request, code=None):
+        """Long-lead procurement items (vendor/PO number hidden)."""
+        project = self.get_object()
+        qs = project.procurement_items.filter(is_long_lead=True)
+        return Response(PortalProcurementItemSerializer(qs, many=True).data)
+
+    @action(detail=True, methods=["get"])
+    def reports(self, request, code=None):
+        """Monthly progress snapshots."""
+        project = self.get_object()
+        qs = project.progress_snapshots.all()
+        return Response(PortalProgressSnapshotSerializer(qs, many=True).data)
 
     @action(detail=True, methods=["get"])
     def documents(self, request, code=None):

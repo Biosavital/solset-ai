@@ -2,6 +2,7 @@ from rest_framework import serializers
 from apps.projects.models import (
     Project, Milestone, Payment, Document,
     Ticket, TicketMessage, MeetingRequest,
+    ProcurementItem, ProgressSnapshot,
 )
 from apps.workflow.models import WorkflowLog
 
@@ -9,7 +10,66 @@ from apps.workflow.models import WorkflowLog
 class MilestoneSerializer(serializers.ModelSerializer):
     class Meta:
         model = Milestone
-        fields = ("id", "name", "description", "due_date", "completed_at", "progress")
+        fields = (
+            "id", "name", "description", "due_date", "completed_at",
+            "progress", "weight",
+        )
+
+
+class ProcurementItemSerializer(serializers.ModelSerializer):
+    """Internal — includes vendor and PO number."""
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+
+    class Meta:
+        model = ProcurementItem
+        fields = (
+            "id", "name", "description", "wbs_code",
+            "vendor", "po_number", "po_date",
+            "expected_delivery", "actual_delivery",
+            "status", "status_label", "is_long_lead",
+            "created_at", "updated_at",
+        )
+
+
+class PortalProcurementItemSerializer(serializers.ModelSerializer):
+    """Portal — hides vendor and PO number."""
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+
+    class Meta:
+        model = ProcurementItem
+        fields = (
+            "id", "name", "description", "wbs_code",
+            "po_date", "expected_delivery", "actual_delivery",
+            "status", "status_label",
+        )
+
+
+class ProgressSnapshotSerializer(serializers.ModelSerializer):
+    created_by_email = serializers.CharField(
+        source="created_by.email", read_only=True, default="",
+    )
+    overall_progress = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = ProgressSnapshot
+        fields = (
+            "id", "period",
+            "e_progress", "p_progress", "c_progress", "f_progress",
+            "overall_progress", "narrative", "file",
+            "created_by_email", "created_at", "updated_at",
+        )
+
+
+class PortalProgressSnapshotSerializer(serializers.ModelSerializer):
+    overall_progress = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = ProgressSnapshot
+        fields = (
+            "id", "period",
+            "e_progress", "p_progress", "c_progress", "f_progress",
+            "overall_progress", "narrative", "file", "created_at",
+        )
 
 
 class DocumentSerializer(serializers.ModelSerializer):
@@ -153,14 +213,19 @@ class ProjectDetailSerializer(ProjectSerializer):
     payments_count = serializers.SerializerMethodField()
     tickets_count = serializers.SerializerMethodField()
     meeting_requests_count = serializers.SerializerMethodField()
+    procurement_count = serializers.SerializerMethodField()
+    reports_count = serializers.SerializerMethodField()
     overall_progress = serializers.SerializerMethodField()
+    weighted_progress = serializers.FloatField(read_only=True, allow_null=True)
 
     class Meta(ProjectSerializer.Meta):
         fields = ProjectSerializer.Meta.fields + (
             "description", "delay_cause",
             "lead", "created_by",
             "milestones_count", "documents_count", "documents_client_count",
-            "payments_count", "tickets_count", "meeting_requests_count", "overall_progress",
+            "payments_count", "tickets_count", "meeting_requests_count",
+            "procurement_count", "reports_count",
+            "overall_progress", "weighted_progress",
         )
 
     def get_milestones_count(self, obj):
@@ -180,6 +245,12 @@ class ProjectDetailSerializer(ProjectSerializer):
 
     def get_meeting_requests_count(self, obj):
         return obj.meeting_requests.count()
+
+    def get_procurement_count(self, obj):
+        return obj.procurement_items.filter(is_long_lead=True).count()
+
+    def get_reports_count(self, obj):
+        return obj.progress_snapshots.count()
 
     def get_overall_progress(self, obj):
         return obj.overall_progress
@@ -212,13 +283,18 @@ class PortalProjectDetailSerializer(PortalProjectSerializer):
     payments_count = serializers.SerializerMethodField()
     tickets_count = serializers.SerializerMethodField()
     meeting_requests_count = serializers.SerializerMethodField()
+    procurement_count = serializers.SerializerMethodField()
+    reports_count = serializers.SerializerMethodField()
     overall_progress = serializers.SerializerMethodField()
+    weighted_progress = serializers.FloatField(read_only=True, allow_null=True)
 
     class Meta(PortalProjectSerializer.Meta):
         fields = PortalProjectSerializer.Meta.fields + (
             "description",
             "milestones_count", "documents_count", "documents_client_count",
-            "payments_count", "tickets_count", "meeting_requests_count", "overall_progress",
+            "payments_count", "tickets_count", "meeting_requests_count",
+            "procurement_count", "reports_count",
+            "overall_progress", "weighted_progress",
             # ❌ delay_cause حذف
         )
 
@@ -239,6 +315,12 @@ class PortalProjectDetailSerializer(PortalProjectSerializer):
 
     def get_meeting_requests_count(self, obj):
         return obj.meeting_requests.count()
+
+    def get_procurement_count(self, obj):
+        return obj.procurement_items.filter(is_long_lead=True).count()
+
+    def get_reports_count(self, obj):
+        return obj.progress_snapshots.count()
 
     def get_overall_progress(self, obj):
         return obj.overall_progress

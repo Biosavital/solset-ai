@@ -17,6 +17,24 @@ class DocumentInline(admin.TabularInline):
     extra = 0
 
 
+class ProcurementItemInline(admin.TabularInline):
+    model = models.ProcurementItem
+    extra = 0
+    fields = (
+        "name", "wbs_code", "vendor", "po_number", "po_date",
+        "expected_delivery", "actual_delivery", "status", "is_long_lead",
+    )
+
+
+class ProgressSnapshotInline(admin.TabularInline):
+    model = models.ProgressSnapshot
+    extra = 0
+    fields = (
+        "period", "e_progress", "p_progress", "c_progress", "f_progress",
+        "narrative", "file",
+    )
+
+
 @admin.register(models.Project)
 class ProjectAdmin(admin.ModelAdmin):
     list_display = (
@@ -26,7 +44,10 @@ class ProjectAdmin(admin.ModelAdmin):
     list_filter = ("status", "section", "tenant")
     search_fields = ("code", "name", "client__name")
     readonly_fields = ("created_at", "updated_at", "created_by")
-    inlines = [MilestoneInline, PaymentInline, DocumentInline]
+    inlines = [
+        MilestoneInline, PaymentInline, DocumentInline,
+        ProcurementItemInline, ProgressSnapshotInline,
+    ]
 
     fieldsets = (
         ("Identity", {"fields": ("tenant", "code", "name", "description", "client", "lead")}),
@@ -44,7 +65,7 @@ class ProjectAdmin(admin.ModelAdmin):
 
 @admin.register(models.Milestone)
 class MilestoneAdmin(admin.ModelAdmin):
-    list_display = ("project", "name", "due_date", "completed_at", "progress")
+    list_display = ("project", "name", "due_date", "completed_at", "progress", "weight")
     search_fields = ("name", "project__code")
 
 
@@ -86,3 +107,23 @@ class MeetingRequestAdmin(admin.ModelAdmin):
     list_display = ("project", "requested_by", "proposed_date", "status", "created_at")
     list_filter = ("status",)
     search_fields = ("purpose", "project__code")
+
+
+@admin.register(models.ProcurementItem)
+class ProcurementItemAdmin(admin.ModelAdmin):
+    list_display = (
+        "project", "name", "wbs_code", "vendor", "po_date",
+        "expected_delivery", "status", "is_long_lead",
+    )
+    list_filter = ("status", "is_long_lead", "project")
+    search_fields = ("name", "vendor", "po_number", "project__code")
+
+
+@admin.register(models.ProgressSnapshot)
+class ProgressSnapshotAdmin(admin.ModelAdmin):
+    list_display = (
+        "project", "period", "e_progress", "p_progress",
+        "c_progress", "f_progress", "created_at",
+    )
+    list_filter = ("project",)
+    search_fields = ("narrative", "project__code")
