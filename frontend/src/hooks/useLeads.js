@@ -38,7 +38,7 @@ export function useLeads() {
       const res = await api.get('/crm/leads/?all=true')
       const data = Array.isArray(res.data) ? res.data : res.data.results || []
       setAllLeads(data)
-    } catch (err) {
+    } catch {
       // ignore
     }
   }

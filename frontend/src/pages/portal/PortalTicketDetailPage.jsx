@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import portalApi from '../../api/portalClient'
+import { usePortalBranding } from '../../hooks/usePortalBranding'
 
 const STATUS_LABELS = { open: 'باز', in_progress: 'در حال بررسی', closed: 'بسته' }
 const STATUS_STYLE = {
@@ -15,6 +16,7 @@ const INPUT_STYLE = { background: 'var(--surface-alt)', color: 'var(--text)', bo
 const BTN_BRAND = { background: 'var(--brand)', color: 'var(--brand-contrast)' }
 
 export default function PortalTicketDetailPage() {
+  usePortalBranding()
   const { code, id } = useParams()
   const navigate = useNavigate()
   const [ticket, setTicket] = useState(null)

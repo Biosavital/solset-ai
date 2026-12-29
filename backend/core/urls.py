@@ -16,6 +16,7 @@ from core.views import (
     UserWidgetsView,
     RoleViewSet,
     ClientTokenObtainView,
+    PortalBrandingView,
     PortalMeView,
     PortalLeadsView,
     PortalLeadDetailView,
@@ -56,6 +57,7 @@ urlpatterns = [
     path('client/setup/', ClientSetupView.as_view(), name='client-setup'),
 
     path('portal/me/', PortalMeView.as_view(), name='portal-me'),
+    path('portal/branding/', PortalBrandingView.as_view(), name='portal-branding'),
     path('portal/leads/', PortalLeadsView.as_view(), name='portal-leads'),
     path('portal/leads/<str:code>/', PortalLeadDetailView.as_view(), name='portal-lead-detail'),
     path('portal/leads/<str:code>/activities/', PortalLeadActivitiesView.as_view(), name='portal-lead-activities'),

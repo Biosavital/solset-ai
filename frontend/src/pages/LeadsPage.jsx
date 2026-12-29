@@ -46,7 +46,7 @@ export default function LeadsPage() {
   })
 
   return (
-    <div dir="rtl" className="min-h-screen p-6 space-y-4" style={{ background: 'var(--surface-alt)' }}>
+    <div dir="rtl" className="space-y-4" style={{ background: 'var(--surface-alt)' }}>
       <header className="flex justify-between items-center">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold" style={{ color: 'var(--text)' }}>سرنخ‌ها</h1>

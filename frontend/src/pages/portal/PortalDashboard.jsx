@@ -34,7 +34,7 @@ export default function PortalDashboard() {
           ? leadsRes.data
           : leadsRes.data.results || []
         setLeads(data)
-      } catch (err) {
+      } catch {
         setError('خطا در دریافت اطلاعات')
       } finally {
         setLoading(false)

@@ -1,11 +1,13 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import api from '../api/client'
+import { useBrandingState } from '../hooks/useBranding'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
+  const brandingCtx = useBrandingState()
 
   useEffect(() => {
     const token = localStorage.getItem('access')
@@ -22,6 +24,8 @@ export function AuthProvider({ children }) {
     localStorage.setItem('refresh', data.refresh)
     const me = await api.get('/me/')
     setUser(me.data)
+    // Tenant branding is only available after authentication.
+    if (brandingCtx?.refresh) brandingCtx.refresh()
     return me.data
   }
 

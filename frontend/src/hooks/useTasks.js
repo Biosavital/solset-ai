@@ -14,7 +14,7 @@ export function useTasks() {
     try {
       await api.patch(`/crm/activities/${taskId}/`, { is_done: true })
       await loadTasks()
-    } catch (err) {
+    } catch {
       alert('خطا در بستن پیگیری')
     }
   }

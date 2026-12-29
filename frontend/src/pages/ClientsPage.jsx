@@ -17,7 +17,7 @@ export default function ClientsPage() {
     try {
       const { data } = await api.get('/clients/')
       setClients(Array.isArray(data) ? data : (data.results || []))
-    } catch (err) {
+    } catch {
       setError('خطا در بارگذاری کارفرماها')
     } finally {
       setLoading(false)
@@ -38,7 +38,7 @@ export default function ClientsPage() {
   })
 
   return (
-    <div dir="rtl" className="min-h-screen p-6 space-y-4" style={{ background: 'var(--surface-alt)' }}>
+    <div dir="rtl" className="space-y-4" style={{ background: 'var(--surface-alt)' }}>
       <header className="flex justify-between items-center">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold" style={{ color: 'var(--text)' }}>کارفرماها</h1>

@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import api from '../api/client'
-import { useTheme } from '../hooks/useTheme'
 
 export default function Profile() {
-  const navigate = useNavigate()
-  const { theme, toggleTheme } = useTheme()
 
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -31,7 +28,7 @@ export default function Profile() {
         setUser(res.data)
         setFullName(res.data.full_name || '')
         setPhone(res.data.phone || '')
-      } catch (err) {
+      } catch {
         setError('خطا در دریافت اطلاعات پروفایل')
       } finally {
         setLoading(false)
@@ -53,7 +50,7 @@ export default function Profile() {
       setUser(res.data)
       setProfileMsg('اطلاعات با موفقیت ذخیره شد.')
       setTimeout(() => setProfileMsg(''), 3000)
-    } catch (err) {
+    } catch {
       setProfileErr('خطا در ذخیره اطلاعات')
     } finally {
       setSavingProfile(false)
@@ -113,7 +110,7 @@ export default function Profile() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
+      <div className="py-16 flex items-center justify-center text-sm">
         در حال بارگذاری...
       </div>
     )
@@ -121,7 +118,7 @@ export default function Profile() {
 
   if (error || !user) {
     return (
-      <div className="min-h-screen bg-slate-100 dark:bg-slate-900 p-6" dir="rtl">
+      <div className="p-4 sm:p-6" dir="rtl">
         <div className="max-w-3xl mx-auto bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-lg p-4">
           {error || 'اطلاعات یافت نشد'}
         </div>
@@ -139,31 +136,10 @@ export default function Profile() {
 
   return (
     <div
-      className="min-h-screen bg-slate-100 dark:bg-slate-900 transition-colors"
       dir="rtl"
     >
-      <header className="bg-white dark:bg-slate-800 shadow-sm">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link
-            to="/dashboard"
-            className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
-          >
-            ← بازگشت به داشبورد
-          </Link>
-          <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-            پروفایل کاربری
-          </h1>
-          <button
-            onClick={toggleTheme}
-            className="text-sm bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg"
-            title={theme === 'dark' ? 'حالت روشن' : 'حالت تیره'}
-          >
-            {theme === 'dark' ? '☀️' : '🌙'}
-          </button>
-        </div>
-      </header>
 
-      <main className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+      <main className="max-w-3xl mx-auto space-y-6">
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">
             اطلاعات حساب

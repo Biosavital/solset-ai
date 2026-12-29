@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import portalApi from '../../api/portalClient'
+import { usePortalBranding } from '../../hooks/usePortalBranding'
 
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('fa-IR') : '—'
 const fmtDateTime = (d) => d ? new Date(d).toLocaleString('fa-IR') : '—'
@@ -30,6 +31,7 @@ function Card({ children, className = '' }) {
 }
 
 export default function PortalProjectDetail() {
+  usePortalBranding()
   const { code } = useParams()
   const navigate = useNavigate()
   const [project, setProject] = useState(null)
@@ -90,7 +92,7 @@ export default function PortalProjectDetail() {
 
   return (
     <div dir="rtl" className="min-h-screen">
-      <header style={{ background: 'var(--brand)' }} className="shadow-sm sticky top-0 z-10">
+      <header style={{ background: 'var(--brand-solid)' }} className="shadow-sm sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link

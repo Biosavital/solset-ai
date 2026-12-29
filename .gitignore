@@ -50,3 +50,4 @@ pnpm-debug.log*
 # ===== Misc =====
 *.bak
 *.tmp
+PASSWORDS.md

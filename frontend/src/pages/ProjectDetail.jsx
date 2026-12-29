@@ -78,7 +78,7 @@ export default function ProjectDetail() {
   ]
 
   return (
-    <div dir="rtl" className="min-h-screen">
+    <div dir="rtl" className="">
       <header className="flex justify-between items-center sticky top-0 z-10 py-3"
               style={{ background: 'var(--surface-alt)' }}>
         <div className="flex items-center gap-3 min-w-0">

@@ -75,7 +75,7 @@ export default function LeadForm() {
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-gray-50 p-6">
+    <div dir="rtl" className="bg-gray-50 p-6 rounded-xl">
       <div className="max-w-2xl mx-auto bg-white p-6 rounded-2xl shadow-sm">
         <h1 className="text-xl font-bold mb-6">
           {isEdit ? 'ویرایش سرنخ' : 'سرنخ جدید'}

@@ -1,8 +1,10 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
-import { useBranding } from './hooks/useBranding'
+import { BrandingProvider } from './hooks/useBranding'
+import AppShell from './components/layout/AppShell'
+import RoleGuard from './components/RoleGuard'
+import RoleHome from './pages/RoleHome'
 import Login from './pages/Login'
-import Dashboard from './pages/Dashboard'
 import LeadForm from './pages/LeadForm'
 import LeadDetail from './pages/LeadDetail'
 import Profile from './pages/Profile'
@@ -23,49 +25,68 @@ import ClientsPage from './pages/ClientsPage'
 import MeetingsPage from './pages/MeetingsPage'
 import TicketDetailPage from './pages/TicketDetailPage'
 import Join from './pages/Join'
-import RoleGuard from './components/RoleGuard'
 
-function Protected({ children }) {
+function Protected() {
   const { user, loading } = useAuth()
-  useBranding()
-  if (loading) return <div dir="rtl" className="p-8">در حال بارگذاری...</div>
+  if (loading) {
+    return (
+      <div dir="rtl" className="min-h-screen flex items-center justify-center" style={{ background: 'var(--surface-alt)', color: 'var(--text-muted)' }}>
+        در حال بارگذاری...
+      </div>
+    )
+  }
   if (!user) return <Navigate to="/login" replace />
-  return children
+  return <Outlet />
+}
+
+function guard(permission, element) {
+  return <RoleGuard permission={permission}>{element}</RoleGuard>
 }
 
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/join" element={<Join />} />
-          <Route path="/" element={<Protected><Dashboard /></Protected>} />
-          <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
-          <Route path="/profile" element={<Protected><Profile /></Protected>} />
-          <Route path="/team" element={<Protected><RoleGuard permission="can_manage_users"><Team /></RoleGuard></Protected>} />
-          <Route path="/roles" element={<Protected><RoleGuard permission="can_manage_roles"><RolesSettings /></RoleGuard></Protected>} />
-          <Route path="/leads/new" element={<Protected><LeadForm /></Protected>} />
-          <Route path="/leads/:id" element={<Protected><LeadDetail /></Protected>} />
-          <Route path="/leads/:id/edit" element={<Protected><LeadForm /></Protected>} />
-          <Route path="/tasks" element={<Protected><Tasks /></Protected>} />
-          <Route path="/audit-logs" element={<Protected><RoleGuard permission="can_view_audit_log"><AuditLogs /></RoleGuard></Protected>} />
-          <Route path="/settings" element={<Protected><Settings /></Protected>} />
-          <Route path="/projects" element={<Protected><Projects /></Protected>} />
-          <Route path="/projects/:code" element={<Protected><ProjectDetail /></Protected>} />
-          <Route path="/portal/login" element={<PortalLogin />} />
-          <Route path="/portal/projects" element={<PortalProjects />} />
-          <Route path="/portal/projects/:code" element={<PortalProjectDetail />} />
-          <Route path="/portal/projects/:code/tickets/:id" element={<PortalTicketDetailPage />} />
-          <Route path="/portal" element={<Navigate to="/portal/projects" replace />} />
-          <Route path="/tickets" element={<Protected><TicketsPage /></Protected>} />
-          <Route path="/tickets/:id" element={<Protected><TicketDetailPage /></Protected>} />
-          <Route path="/leads" element={<Protected><LeadsPage /></Protected>} />
-          <Route path="/clients" element={<Protected><RoleGuard permission="can_manage_users"><ClientsPage /></RoleGuard></Protected>} />
-          <Route path="/meetings" element={<Protected><MeetingsPage /></Protected>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </AuthProvider>
+      <BrandingProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/join" element={<Join />} />
+
+            {/* Client portal (separate shell & token) */}
+            <Route path="/portal/login" element={<PortalLogin />} />
+            <Route path="/portal/projects" element={<PortalProjects />} />
+            <Route path="/portal/projects/:code" element={<PortalProjectDetail />} />
+            <Route path="/portal/projects/:code/tickets/:id" element={<PortalTicketDetailPage />} />
+            <Route path="/portal" element={<Navigate to="/portal/projects" replace />} />
+
+            {/* Internal app */}
+            <Route element={<Protected />}>
+              <Route element={<AppShell />}>
+                <Route path="/" element={<RoleHome />} />
+                <Route path="/dashboard" element={<RoleHome />} />
+                <Route path="/profile" element={<Profile />} />
+                <Route path="/team" element={guard('can_manage_users', <Team />)} />
+                <Route path="/roles" element={guard('can_manage_roles', <RolesSettings />)} />
+                <Route path="/leads/new" element={<RoleGuard anyOf={['can_create_project', 'can_edit_project']}><LeadForm /></RoleGuard>} />
+                <Route path="/leads/:id" element={<RoleGuard anyOf={['can_create_project', 'can_edit_project']}><LeadDetail /></RoleGuard>} />
+                <Route path="/leads/:id/edit" element={<RoleGuard anyOf={['can_edit_project', 'can_create_project']}><LeadForm /></RoleGuard>} />
+                <Route path="/leads" element={<RoleGuard anyOf={['can_create_project', 'can_edit_project']}><LeadsPage /></RoleGuard>} />
+                <Route path="/tasks" element={<Tasks />} />
+                <Route path="/audit-logs" element={guard('can_view_audit_log', <AuditLogs />)} />
+                <Route path="/settings" element={guard('can_manage_roles', <Settings />)} />
+                <Route path="/projects" element={guard('can_view_all_projects', <Projects />)} />
+                <Route path="/projects/:code" element={guard('can_view_all_projects', <ProjectDetail />)} />
+                <Route path="/tickets" element={<TicketsPage />} />
+                <Route path="/tickets/:id" element={<TicketDetailPage />} />
+                <Route path="/clients" element={guard('can_invite_client', <ClientsPage />)} />
+                <Route path="/meetings" element={<MeetingsPage />} />
+              </Route>
+            </Route>
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AuthProvider>
+      </BrandingProvider>
     </BrowserRouter>
   )
 }

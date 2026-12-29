@@ -1,16 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useBrandingState } from '../hooks/useBranding'
+import { useSearchParams } from 'react-router-dom'
+import { ROLE_VIEW_META } from '../lib/roleViews'
+import { can } from '../lib/permissions'
 
-const TABS = [
-  ['users', 'کاربران و دسترسی'],
-  ['roles', 'نقش‌ها و مجوزها'],
-  ['invitations', 'دعوت‌ها'],
-  ['tenants', 'فضاهای کاری'],
-  ['clients', 'کارفرماها'],
-  ['audit', 'لاگ‌های ممیزی'],
+const ALL_TABS = [
+  ['branding', 'برندینگ و موقعیت', 'can_manage_roles'],
+  ['users', 'کاربران و دسترسی', 'can_manage_users'],
+  ['roles', 'نقش‌ها و مجوزها', 'can_manage_roles'],
+  ['invitations', 'دعوت‌ها', 'can_manage_users'],
+  ['clients', 'کارفرماها', 'can_invite_client'],
+  ['tenants', 'فضاهای کاری', 'superuser'],
+  ['audit', 'لاگ‌های ممیزی', 'can_view_audit_log'],
 ]
+
+const EMPTY_BRANDING = {
+  name: '', logo_url: '', primary_color: '#7F1734', tagline: '',
+  city: '', latitude: '', longitude: '', timezone: 'Asia/Tehran',
+}
+
+const TIMEZONES = ['Asia/Tehran', 'Asia/Dubai', 'Asia/Istanbul', 'UTC', 'Europe/Berlin', 'America/New_York']
 
 const PERM_LABEL = {
   can_manage_roles: 'مدیریت نقش‌ها',
@@ -28,7 +39,6 @@ const CLASS_STYLE = {
 export default function Settings() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') || 'users'
   const [roles, setRoles] = useState([])
   const [users, setUsers] = useState([])
   const [invitations, setInvitations] = useState([])
@@ -40,29 +50,86 @@ export default function Settings() {
   const [err, setErr] = useState('')
   const [newInvite, setNewInvite] = useState('')
   const [roleForm, setRoleForm] = useState(null)
+  const brandingCtx = useBrandingState()
+  const [brandForm, setBrandForm] = useState(EMPTY_BRANDING)
+  const [savingBrand, setSavingBrand] = useState(false)
   const isSuper = !!user?.is_superuser
 
-  const load = () => {
-    Promise.allSettled([
-      api.get('/roles/'),
-      api.get('/team/members/'),
-      api.get('/invitations/'),
-      api.get('/tenants/'),
-      api.get('/clients/'),
-      api.get('/audit-logs/'),
-    ]).then((res) => {
-      const [r, u, i, t, c, l] = res.map((x) =>
-        x.status === 'fulfilled' ? (x.value.data.results ?? x.value.data) : []
-      )
-      setRoles(r)
-      setUsers(u)
-      setInvitations(i)
-      setTenants(t)
-      setClients(c)
-      setLogs(l)
+  const allowedTabs = ALL_TABS.filter(([, , perm]) =>
+    perm === 'superuser' ? isSuper : can(user, perm)
+  )
+  const requestedTab = params.get('tab')
+  const tab = allowedTabs.some(([k]) => k === requestedTab)
+    ? requestedTab
+    : (allowedTabs[0]?.[0] || '')
+
+  useEffect(() => {
+    const b = brandingCtx?.branding
+    if (!b) return
+    setBrandForm({
+      name: b.name || '',
+      logo_url: b.logo_url || '',
+      primary_color: b.primary_color || '#7F1734',
+      tagline: b.tagline || '',
+      city: b.city || '',
+      latitude: b.latitude ?? '',
+      longitude: b.longitude ?? '',
+      timezone: b.timezone || 'Asia/Tehran',
     })
+  }, [brandingCtx?.branding])
+
+  useEffect(() => {
+    if (requestedTab && !allowedTabs.some(([k]) => k === requestedTab) && allowedTabs.length) {
+      setParams({ tab: allowedTabs[0][0] }, { replace: true })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedTab])
+
+  const load = () => {
+    const jobs = []
+    const grab = (url, setter) => {
+      jobs.push(
+        api.get(url)
+          .then((res) => setter(res.data.results ?? res.data))
+          .catch(() => {})
+      )
+    }
+    if (can(user, 'can_manage_roles')) grab('/roles/', setRoles)
+    if (can(user, 'can_manage_users')) {
+      grab('/team/members/', setUsers)
+      grab('/invitations/', setInvitations)
+    }
+    if (isSuper) grab('/tenants/', setTenants)
+    if (can(user, 'can_invite_client')) grab('/clients/', setClients)
+    if (can(user, 'can_view_audit_log')) grab('/audit-logs/', setLogs)
+    Promise.allSettled(jobs)
   }
-  useEffect(load, [])
+  useEffect(load, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function saveBranding(e) {
+    e.preventDefault()
+    setMsg('')
+    setErr('')
+    setSavingBrand(true)
+    try {
+      const payload = {
+        logo_url: brandForm.logo_url.trim(),
+        primary_color: brandForm.primary_color,
+        tagline: brandForm.tagline.trim(),
+        city: brandForm.city.trim(),
+        timezone: brandForm.timezone || 'Asia/Tehran',
+        latitude: brandForm.latitude === '' ? null : Number(brandForm.latitude),
+        longitude: brandForm.longitude === '' ? null : Number(brandForm.longitude),
+      }
+      await api.patch('/tenant/branding/', payload)
+      if (brandingCtx?.refresh) await brandingCtx.refresh()
+      setMsg('برندینگ و موقعیت ذخیره شد')
+    } catch (e2) {
+      setErr(JSON.stringify(e2.response?.data || e2.message))
+    } finally {
+      setSavingBrand(false)
+    }
+  }
 
   const permKeys = useMemo(() => {
     const keys = new Set()
@@ -130,60 +197,193 @@ export default function Settings() {
     }
   }
 
-  if (!isSuper) {
+  if (!allowedTabs.length) {
     return (
-      <div dir="rtl" className="min-h-screen p-8">
-        این بخش فقط برای مدیر سیستم (Superadmin) قابل دسترسی است.
+      <div className="ui-card p-8 text-center max-w-md mx-auto">
+        <h1 className="text-lg font-bold mb-2" style={{ color: 'var(--text)' }}>دسترسی محدود</h1>
+        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+          شما به بخش تنظیمات دسترسی ندارید. برای دریافت دسترسی با مدیر فضای کاری تماس بگیرید.
+        </p>
       </div>
     )
   }
 
-  const card = { background: 'var(--surface)', borderRadius: '1rem' }
+  const card = { background: 'var(--surface)', borderRadius: '1rem', border: '1px solid var(--border)' }
   const th = 'px-3 py-2 text-right text-xs font-medium'
   const td = 'px-3 py-2 text-sm'
+  const labelCls = 'block text-xs mb-1 font-medium'
 
   return (
-    <div dir="rtl" className="min-h-screen p-6 space-y-4" style={{ background: 'var(--surface-alt)' }}>
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+    <div className="space-y-4">
+      <header className="flex items-center justify-between gap-3 flex-wrap">
+        <div>
           <h1 className="text-xl font-bold" style={{ color: 'var(--text)' }}>
             تنظیمات و سطوح دسترسی
           </h1>
-          <span
-            className="px-2 py-0.5 rounded-full text-xs font-bold"
-            style={{ background: 'var(--brand-soft)', color: 'var(--brand)' }}
-          >
-            Core / Superadmin
-          </span>
+          <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+            برندینگ، موقعیت سازمان، کاربران، نقش‌ها و لاگ‌های ممیزی
+          </p>
         </div>
-        <Link
-          to="/"
-          className="px-4 py-2 rounded-lg border text-sm"
-          style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
-        >
-          ← بازگشت به داشبورد
-        </Link>
       </header>
 
-      <div className="flex flex-wrap gap-2">
-        {TABS.map(([k, label]) => (
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="بخش‌های تنظیمات">
+        {allowedTabs.map(([k, label]) => (
           <button
             key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
             onClick={() => setParams({ tab: k })}
-            className="px-4 py-2 rounded-lg text-sm"
-            style={
-              tab === k
-                ? { background: 'var(--brand)', color: '#fff' }
-                : { background: 'var(--surface)', color: 'var(--text)' }
-            }
+            className={`ui-btn ${tab === k ? 'ui-btn-primary' : 'ui-btn-ghost'}`}
           >
             {label}
           </button>
         ))}
       </div>
 
-      {msg && <p className="text-sm text-green-600">{msg}</p>}
-      {err && <p className="text-sm text-red-600 break-all">{err}</p>}
+      {msg && (
+        <p role="status" className="text-sm rounded-lg px-3 py-2" style={{ background: 'var(--success-soft)', color: 'var(--success)' }}>
+          {msg}
+        </p>
+      )}
+      {err && (
+        <p role="alert" className="text-sm rounded-lg px-3 py-2 break-all" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>
+          {err}
+        </p>
+      )}
+
+      {tab === 'branding' && (
+        <form onSubmit={saveBranding} className="ui-card p-5 space-y-4">
+          <div>
+            <h2 className="font-bold" style={{ color: 'var(--text)' }}>برندینگ و موقعیت سازمان</h2>
+            <p className="text-xs mt-1 leading-5" style={{ color: 'var(--text-muted)' }}>
+              این اطلاعات در سربرگ، صفحه ورود، پورتال کارفرما و ویجت ساعت و آب‌وهوا استفاده می‌شود.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className={labelCls} style={{ color: 'var(--text-muted)' }}>نام فضای کاری</label>
+              <input className="ui-input" value={brandForm.name} disabled readOnly />
+            </div>
+            <div>
+              <label className={labelCls} style={{ color: 'var(--text-muted)' }}>شعار سازمان</label>
+              <input
+                className="ui-input"
+                value={brandForm.tagline}
+                onChange={(e) => setBrandForm((f) => ({ ...f, tagline: e.target.value }))}
+                placeholder="مثلاً: تعهد، کیفیت، اعتماد"
+              />
+            </div>
+            <div>
+              <label className={labelCls} style={{ color: 'var(--text-muted)' }}>رنگ اصلی برند</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  aria-label="انتخاب رنگ برند"
+                  value={brandForm.primary_color}
+                  onChange={(e) => setBrandForm((f) => ({ ...f, primary_color: e.target.value }))}
+                  className="w-11 h-11 rounded-lg cursor-pointer p-0.5"
+                  style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+                />
+                <input
+                  className="ui-input font-mono"
+                  dir="ltr"
+                  value={brandForm.primary_color}
+                  onChange={(e) => setBrandForm((f) => ({ ...f, primary_color: e.target.value }))}
+                  pattern="^#[0-9a-fA-F]{6}$"
+                  title="کد رنگ شش‌رقمی، مثلاً #7F1734"
+                  required
+                />
+              </div>
+            </div>
+            <div>
+              <label className={labelCls} style={{ color: 'var(--text-muted)' }}>آدرس لوگو (URL)</label>
+              <input
+                className="ui-input"
+                dir="ltr"
+                value={brandForm.logo_url}
+                onChange={(e) => setBrandForm((f) => ({ ...f, logo_url: e.target.value }))}
+                placeholder="https://example.com/logo.png"
+              />
+            </div>
+          </div>
+
+          <div className="pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+            <h3 className="font-bold text-sm mb-1" style={{ color: 'var(--text)' }}>موقعیت و منطقه زمانی</h3>
+            <p className="text-xs mb-3 leading-5" style={{ color: 'var(--text-muted)' }}>
+              ساعت داشبورد بر اساس منطقه زمانی و آب‌وهوا بر اساس مختصات جغرافیایی نمایش داده می‌شود.
+              اگر مختصات خالی باشد، تهران به‌عنوان پیش‌فرض استفاده می‌شود.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label className={labelCls} style={{ color: 'var(--text-muted)' }}>شهر</label>
+                <input
+                  className="ui-input"
+                  value={brandForm.city}
+                  onChange={(e) => setBrandForm((f) => ({ ...f, city: e.target.value }))}
+                  placeholder="تهران"
+                />
+              </div>
+              <div>
+                <label className={labelCls} style={{ color: 'var(--text-muted)' }}>عرض جغرافیایی</label>
+                <input
+                  className="ui-input"
+                  dir="ltr"
+                  type="number"
+                  step="any"
+                  min="-90"
+                  max="90"
+                  value={brandForm.latitude}
+                  onChange={(e) => setBrandForm((f) => ({ ...f, latitude: e.target.value }))}
+                  placeholder="35.6892"
+                />
+              </div>
+              <div>
+                <label className={labelCls} style={{ color: 'var(--text-muted)' }}>طول جغرافیایی</label>
+                <input
+                  className="ui-input"
+                  dir="ltr"
+                  type="number"
+                  step="any"
+                  min="-180"
+                  max="180"
+                  value={brandForm.longitude}
+                  onChange={(e) => setBrandForm((f) => ({ ...f, longitude: e.target.value }))}
+                  placeholder="51.3890"
+                />
+              </div>
+              <div>
+                <label className={labelCls} style={{ color: 'var(--text-muted)' }}>منطقه زمانی</label>
+                <select
+                  className="ui-input"
+                  dir="ltr"
+                  value={brandForm.timezone}
+                  onChange={(e) => setBrandForm((f) => ({ ...f, timezone: e.target.value }))}
+                >
+                  {TIMEZONES.map((tz) => (
+                    <option key={tz} value={tz}>{tz}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 flex-wrap">
+            <button type="submit" className="ui-btn ui-btn-primary" disabled={savingBrand}>
+              {savingBrand ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
+            </button>
+            <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              پیش‌نمایش رنگ:
+              <span
+                className="inline-block w-5 h-5 rounded-md align-middle mr-1.5"
+                style={{ background: brandForm.primary_color, border: '1px solid var(--border)' }}
+                aria-hidden="true"
+              />
+            </span>
+          </div>
+        </form>
+      )}
 
       {tab === 'users' && (
         <div className="overflow-x-auto shadow-sm" style={card}>
@@ -238,9 +438,9 @@ export default function Settings() {
       {tab === 'roles' && (
         <div className="space-y-4">
           <button
-            onClick={() => setRoleForm({ name: '', order: 0 })}
-            className="px-4 py-2 rounded-lg text-sm text-white"
-            style={{ background: 'var(--brand)' }}
+            type="button"
+            onClick={() => setRoleForm({ name: '', order: 0, home_view: 'general', description: '' })}
+            className="ui-btn ui-btn-primary"
           >
             + نقش جدید
           </button>
@@ -279,6 +479,33 @@ export default function Settings() {
                       color: 'var(--text)',
                       borderColor: 'var(--border)',
                     }}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm mb-1" style={{ color: 'var(--text-muted)' }}>
+                    نمای پیش‌فرض داشبورد
+                  </label>
+                  <select
+                    value={roleForm.home_view || 'general'}
+                    onChange={(e) => setRoleForm((f) => ({ ...f, home_view: e.target.value }))}
+                    className="ui-input"
+                  >
+                    {Object.entries(ROLE_VIEW_META).map(([key, meta]) => (
+                      <option key={key} value={key}>{meta.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm mb-1" style={{ color: 'var(--text-muted)' }}>
+                    توضیح نقش
+                  </label>
+                  <input
+                    value={roleForm.description || ''}
+                    onChange={(e) => setRoleForm((f) => ({ ...f, description: e.target.value }))}
+                    className="ui-input"
+                    placeholder="وظایف و مسئولیت‌های این نقش"
                   />
                 </div>
               </div>

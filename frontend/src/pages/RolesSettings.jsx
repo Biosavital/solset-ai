@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/client'
-import { useTheme } from '../hooks/useTheme'
-import { useBranding } from '../hooks/useBranding'
 import RoleFormModal from '../components/settings/RoleFormModal'
 
 const EMPTY_ROLE = {
@@ -31,9 +29,6 @@ export default function RolesSettings() {
   const [form, setForm] = useState(EMPTY_ROLE)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
-
-  const { theme, toggleTheme } = useTheme()
-  const branding = useBranding()
 
   async function loadRoles() {
     try {
@@ -129,7 +124,7 @@ export default function RolesSettings() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
+      <div className="py-16 flex items-center justify-center text-sm">
         در حال بارگذاری...
       </div>
     )
@@ -137,28 +132,10 @@ export default function RolesSettings() {
 
   return (
     <div
-      className="min-h-screen bg-slate-100 dark:bg-slate-900 transition-colors"
       dir="rtl"
     >
-      <header
-        className="shadow-sm"
-        style={{ backgroundColor: branding.primary_color || '#7F1734' }}
-      >
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-          <Link to="/dashboard" className="text-sm text-white hover:text-white/80">
-            ← بازگشت به داشبورد
-          </Link>
-          <h1 className="text-lg font-bold text-white">مدیریت نقش‌ها</h1>
-          <button
-            onClick={toggleTheme}
-            className="text-sm bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg"
-          >
-            {theme === 'dark' ? '☀️' : '🌙'}
-          </button>
-        </div>
-      </header>
 
-      <main className="max-w-5xl mx-auto px-4 py-6 space-y-6">
+      <main className="max-w-5xl mx-auto space-y-6">
         {error && (
           <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-lg p-4">
             {error}

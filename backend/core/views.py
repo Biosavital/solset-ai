@@ -243,16 +243,31 @@ class ChangePasswordView(APIView):
 
 
 class TenantBrandingView(APIView):
-    permission_classes = [IsAuthenticated]
+    """Tenant branding; GET is public for login pages with ``?tenant=CODE``."""
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [AllowAny()]
+        return [IsAuthenticated()]
 
     def get(self, request):
         user = request.user
-        if not user.tenant:
+        tenant = getattr(user, 'tenant', None) if user.is_authenticated else None
+        if tenant is None:
+            code = (request.query_params.get('tenant') or '').strip()
+            if code:
+                tenant = Tenant.objects.filter(code__iexact=code).first()
+                if tenant is None:
+                    return Response(
+                        {'detail': 'فضای کاری یافت نشد.'},
+                        status=status.HTTP_404_NOT_FOUND,
+                    )
+        if tenant is None:
             return Response(
                 {'detail': 'شما به هیچ فضای کاری متصل نیستید.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        return Response(TenantBrandingSerializer(user.tenant).data)
+        return Response(TenantBrandingSerializer(tenant).data)
 
     def patch(self, request):
         user = request.user
@@ -410,6 +425,15 @@ class ClientTokenObtainView(APIView):
             'refresh': tokens['refresh'],
             'client': ClientSelfSerializer(client).data,
         })
+
+
+class PortalBrandingView(APIView):
+    """Tenant branding for the client portal (client token)."""
+    permission_classes = [IsClient]
+
+    def get(self, request):
+        client = request._client
+        return Response(TenantBrandingSerializer(client.tenant).data)
 
 
 class PortalMeView(APIView):

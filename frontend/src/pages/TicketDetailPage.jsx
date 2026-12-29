@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import api from '../api/client'
 
 const SOURCE_LABELS = { internal: 'داخلی', client: 'کارفرما' }
@@ -22,7 +22,6 @@ const BTN_BRAND = { background: 'var(--brand)', color: 'var(--brand-contrast)' }
 
 export default function TicketDetailPage() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const [ticket, setTicket] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -74,7 +73,7 @@ export default function TicketDetailPage() {
 
   if (loading) {
     return (
-      <div dir="rtl" className="min-h-screen p-6" style={{ background: 'var(--surface-alt)' }}>
+      <div dir="rtl" className="space-y-6" style={{ background: 'var(--surface-alt)' }}>
         <div className="text-center py-8" style={{ color: 'var(--text-muted)' }}>در حال بارگذاری...</div>
       </div>
     )
@@ -82,7 +81,7 @@ export default function TicketDetailPage() {
 
   if (error || !ticket) {
     return (
-      <div dir="rtl" className="min-h-screen p-6" style={{ background: 'var(--surface-alt)' }}>
+      <div dir="rtl" className="space-y-6" style={{ background: 'var(--surface-alt)' }}>
         <div className="max-w-3xl mx-auto">
           <div className="p-4 rounded-lg bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300 mb-4">
             {error || 'تیکت یافت نشد'}
@@ -96,7 +95,7 @@ export default function TicketDetailPage() {
   }
 
   return (
-    <div dir="rtl" className="min-h-screen p-6" style={{ background: 'var(--surface-alt)' }}>
+    <div dir="rtl" className="space-y-6" style={{ background: 'var(--surface-alt)' }}>
       <div className="max-w-3xl mx-auto space-y-4">
         <div className="flex justify-between items-center">
           <Link to="/tickets" className="text-sm hover:underline" style={{ color: 'var(--brand)' }}>

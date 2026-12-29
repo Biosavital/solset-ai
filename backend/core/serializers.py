@@ -243,11 +243,15 @@ class CurrencyRateSerializer(serializers.ModelSerializer):
 
 
 class ClientSelfSerializer(serializers.ModelSerializer):
+    tenant_name = serializers.CharField(source='tenant.name', read_only=True)
+    tenant_code = serializers.CharField(source='tenant.code', read_only=True)
+
     class Meta:
         model = Client
         fields = [
             'id', 'email', 'full_name', 'company_name',
             'phone', 'position', 'avatar_url',
+            'tenant_name', 'tenant_code',
         ]
 
 

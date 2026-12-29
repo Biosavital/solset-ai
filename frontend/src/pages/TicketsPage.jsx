@@ -40,7 +40,7 @@ export default function TicketsPage() {
       if (filters.source) params.source = filters.source
       const { data } = await api.get('/tickets/', { params })
       setTickets(Array.isArray(data) ? data : (data.results || []))
-    } catch (err) {
+    } catch {
       setError('خطا در بارگذاری تیکت‌ها')
     } finally {
       setLoading(false)
@@ -50,7 +50,7 @@ export default function TicketsPage() {
   useEffect(() => { load() }, [filters.status, filters.source])
 
   return (
-    <div dir="rtl" className="min-h-screen p-6 space-y-4" style={{ background: 'var(--surface-alt)' }}>
+    <div dir="rtl" className="space-y-4" style={{ background: 'var(--surface-alt)' }}>
       <header className="flex justify-between items-center">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold" style={{ color: 'var(--text)' }}>تیکت‌ها</h1>

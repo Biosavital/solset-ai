@@ -32,7 +32,7 @@ export default function Projects() {
     try {
       const { data } = await api.get('/projects/')
       setProjects(Array.isArray(data) ? data : (data.results || []))
-    } catch (err) {
+    } catch {
       setError('خطا در بارگذاری پروژه‌ها')
     } finally {
       setLoading(false)
@@ -53,7 +53,7 @@ export default function Projects() {
   const avg = (p) => Math.round((p.e_progress + p.p_progress + p.c_progress + p.f_progress) / 4)
 
   return (
-    <div dir="rtl" className="min-h-screen">
+    <div dir="rtl" className="">
       <header className="flex justify-between items-center">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold" style={{ color: 'var(--text)' }}>پروژه‌ها</h1>

@@ -1,0 +1,377 @@
+import uuid
+from django.conf import settings
+from django.db import models
+
+
+class ProjectQuerySet(models.QuerySet):
+    def for_tenant(self, tenant):
+        return self.filter(tenant=tenant)
+
+
+class Project(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PENDING_PM = "pending_pm", "Pending PM"
+        PENDING_PMO = "pending_pmo", "Pending PMO"
+        APPROVED = "approved", "Approved"
+        PUBLISHED = "published", "Published"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    tenant = models.ForeignKey(
+        "core.Tenant", on_delete=models.CASCADE, related_name="projects",
+    )
+    code = models.CharField(max_length=32, help_text="Unique per tenant.")
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+
+    # ← core.Client (نه crm.Client)
+    client = models.ForeignKey(
+        "core.Client", on_delete=models.PROTECT, related_name="projects",
+    )
+    # ← apps.crm.Lead
+    lead = models.OneToOneField(
+        "crm.Lead", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="project",
+    )
+
+    status = models.CharField(
+        max_length=16, choices=Status.choices,
+        default=Status.DRAFT, db_index=True,
+    )
+
+    section = models.CharField(max_length=64, blank=True)
+    e_progress = models.PositiveSmallIntegerField(default=0)
+    p_progress = models.PositiveSmallIntegerField(default=0)
+    c_progress = models.PositiveSmallIntegerField(default=0)
+    f_progress = models.PositiveSmallIntegerField(default=0)
+
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    budget = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3, default="IRR")
+
+    delay_cause = models.TextField(blank=True)
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name="created_projects",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = ProjectQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "code"], name="uniq_project_code_per_tenant",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["tenant", "status"]),
+            models.Index(fields=["tenant", "section"]),
+        ]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.code} — {self.name}"
+
+    @property
+    def overall_progress(self) -> int:
+        return (self.e_progress + self.p_progress + self.c_progress + self.f_progress) // 4
+
+    @property
+    def weighted_progress(self):
+        """Weighted progress across WBS L1 milestones. None if no weights set."""
+        items = list(self.milestones.filter(weight__gt=0))
+        total = sum(float(m.weight) for m in items)
+        if total <= 0:
+            return None
+        return round(sum(float(m.weight) * m.progress for m in items) / total, 1)
+
+
+class Milestone(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="milestones")
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    due_date = models.DateField(null=True, blank=True)
+    completed_at = models.DateField(null=True, blank=True)
+    progress = models.PositiveSmallIntegerField(default=0)
+    weight = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0,
+        help_text="WBS L1 weight in percent (used for weighted progress)",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["due_date", "id"]
+
+    def __str__(self):
+        return f"{self.project.code} :: {self.name}"
+
+
+class Payment(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        PAID = "paid", "Paid"
+        OVERDUE = "overdue", "Overdue"
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="payments")
+    milestone = models.ForeignKey(
+        Milestone, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="payments",
+    )
+    amount = models.DecimalField(max_digits=18, decimal_places=2)
+    currency = models.CharField(max_length=3, default="IRR")
+    due_date = models.DateField(null=True, blank=True)
+    paid_at = models.DateField(null=True, blank=True)
+    invoice_no = models.CharField(max_length=64, blank=True)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+
+    class Meta:
+        ordering = ["due_date", "id"]
+
+
+class Document(models.Model):
+    class Visibility(models.TextChoices):
+        INTERNAL = "internal", "Internal"
+        CLIENT = "client", "Client"
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="documents")
+    name = models.CharField(max_length=255)
+    type = models.CharField(max_length=32, blank=True)
+    file = models.FileField(upload_to="projects/documents/%Y/%m/", null=True, blank=True)
+    visibility = models.CharField(
+        max_length=8, choices=Visibility.choices, default=Visibility.INTERNAL,
+    )
+    doc_number = models.CharField(max_length=64, blank=True, default="")
+    description = models.TextField(blank=True, default="")
+    discipline = models.CharField(max_length=8, blank=True, default="")
+    submit_class = models.CharField(
+        max_length=4, blank=True, default="",
+        help_text="IFA / IFC / IFI",
+    )
+    revision = models.CharField(max_length=8, blank=True, default="")
+    status = models.CharField(
+        max_length=24, blank=True, default="",
+        help_text="planned / submitted / approved / rejected / revised",
+    )
+    planned_date = models.DateField(null=True, blank=True)
+    actual_date = models.DateField(null=True, blank=True)
+
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="uploaded_documents",
+    )
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-uploaded_at"]
+
+class ProjectWorkflowLog(models.Model):
+    """
+    DEPRECATED: Use apps.workflow.models.WorkflowLog instead.
+    Kept for backward compatibility only (migrations reference it).
+    New code MUST use WorkflowLog. Will be removed in a future migration.
+    """
+
+    class Action(models.TextChoices):
+        SUBMIT = "submit", "Submit"
+        APPROVE_PM = "approve_pm", "Approve by PM"
+        REJECT_PM = "reject_pm", "Reject by PM"
+        APPROVE_PMO = "approve_pmo", "Approve by PMO"
+        REJECT_PMO = "reject_pmo", "Reject by PMO"
+        PUBLISH = "publish", "Publish"
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="workflow_logs")
+    action = models.CharField(max_length=16, choices=Action.choices)
+    from_state = models.CharField(max_length=16)
+    to_state = models.CharField(max_length=16)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    reason = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        indexes = [
+            models.Index(fields=["project", "created_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.project.code} {self.from_state}->{self.to_state}"
+
+
+class Ticket(models.Model):
+    class Source(models.TextChoices):
+        INTERNAL = "internal", "Internal"
+        CLIENT = "client", "Client"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        IN_PROGRESS = "in_progress", "In Progress"
+        CLOSED = "closed", "Closed"
+
+    class Priority(models.TextChoices):
+        LOW = "low", "Low"
+        NORMAL = "normal", "Normal"
+        HIGH = "high", "High"
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="tickets")
+    source = models.CharField(max_length=8, choices=Source.choices, db_index=True)
+    subject = models.CharField(max_length=255)
+    body = models.TextField()
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN)
+    priority = models.CharField(max_length=8, choices=Priority.choices, default=Priority.NORMAL)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.PROTECT, related_name="created_tickets",
+    )
+    created_by_client = models.ForeignKey(
+        "core.Client", null=True, blank=True,
+        on_delete=models.PROTECT, related_name="created_tickets",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"#{self.pk} [{self.source}] {self.subject[:40]}"
+
+
+class TicketMessage(models.Model):
+    ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name="messages")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.PROTECT, related_name="ticket_messages",
+    )
+    author_client = models.ForeignKey(
+        "core.Client", null=True, blank=True,
+        on_delete=models.PROTECT, related_name="ticket_messages",
+    )
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"msg on ticket #{self.ticket_id}"
+
+
+class MeetingRequest(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="meeting_requests")
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.PROTECT, related_name="requested_meetings",
+    )
+    requested_by_client = models.ForeignKey(
+        "core.Client", null=True, blank=True,
+        on_delete=models.PROTECT, related_name="requested_meetings",
+    )
+    proposed_date = models.DateTimeField()
+    purpose = models.TextField()
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    response_note = models.TextField(blank=True, default="")
+    responded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="responded_meetings",
+    )
+    responded_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"meeting for {self.project.code}"
+
+
+class ProcurementItem(models.Model):
+    """Long-lead procurement item shown in the client portal."""
+
+    class Status(models.TextChoices):
+        NOT_STARTED = "not_started", "Not Started"
+        PO_ISSUED = "po_issued", "PO Issued"
+        IN_PRODUCTION = "in_production", "In Production"
+        IN_TRANSIT = "in_transit", "In Transit"
+        DELIVERED = "delivered", "Delivered"
+        DELAYED = "delayed", "Delayed"
+
+    project = models.ForeignKey(
+        Project, on_delete=models.CASCADE, related_name="procurement_items",
+    )
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default="")
+    wbs_code = models.CharField(
+        max_length=16, blank=True, default="",
+        help_text="WBS L1 code, e.g. DSP-3",
+    )
+    # Internal-only fields (not exposed to the portal)
+    vendor = models.CharField(max_length=200, blank=True, default="")
+    po_number = models.CharField(max_length=64, blank=True, default="")
+
+    po_date = models.DateField(null=True, blank=True)
+    expected_delivery = models.DateField(null=True, blank=True)
+    actual_delivery = models.DateField(null=True, blank=True)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.NOT_STARTED,
+        db_index=True,
+    )
+    is_long_lead = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["expected_delivery", "id"]
+        indexes = [
+            models.Index(fields=["project", "is_long_lead", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.project.code} :: {self.name} [{self.status}]"
+
+
+class ProgressSnapshot(models.Model):
+    """Monthly progress report snapshot (E/P/C/F + narrative + optional file)."""
+
+    project = models.ForeignKey(
+        Project, on_delete=models.CASCADE, related_name="progress_snapshots",
+    )
+    period = models.DateField(help_text="First day of the reporting month")
+    e_progress = models.PositiveSmallIntegerField(default=0)
+    p_progress = models.PositiveSmallIntegerField(default=0)
+    c_progress = models.PositiveSmallIntegerField(default=0)
+    f_progress = models.PositiveSmallIntegerField(default=0)
+    narrative = models.TextField(blank=True, default="")
+    file = models.FileField(
+        upload_to="projects/reports/%Y/%m/", null=True, blank=True,
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="progress_snapshots",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-period"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["project", "period"], name="uniq_progress_snapshot_period",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.project.code} @ {self.period:%Y-%m}"
+
+    @property
+    def overall_progress(self) -> int:
+        return (self.e_progress + self.p_progress + self.c_progress + self.f_progress) // 4
