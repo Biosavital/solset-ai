@@ -80,6 +80,15 @@ class MeView(APIView):
         return Response(UserSerializer(request.user).data)
 
 
+class MeOverviewView(APIView):
+    """Role-aware dashboard overview (single request, permission-filtered)."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from core.overview import build_overview
+        return Response(build_overview(request.user))
+
+
 class RegisterView(APIView):
     permission_classes = [AllowAny]
 

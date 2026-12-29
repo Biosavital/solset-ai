@@ -11,6 +11,8 @@ class UserSerializer(serializers.ModelSerializer):
     )
     role_code = serializers.SerializerMethodField()
     role_name = serializers.SerializerMethodField()
+    role_home = serializers.SerializerMethodField()
+    role_description = serializers.SerializerMethodField()
     role_permissions = serializers.SerializerMethodField()
 
     class Meta:
@@ -19,7 +21,8 @@ class UserSerializer(serializers.ModelSerializer):
             'id', 'email', 'username', 'full_name', 'phone',
             'is_superuser', 'tenant', 'tenant_name',
             'dashboard_widgets',
-            'role', 'role_code', 'role_name', 'role_permissions',
+            'role', 'role_code', 'role_name', 'role_home', 'role_description',
+            'role_permissions',
         ]
 
     def get_role_code(self, obj):
@@ -27,6 +30,14 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_role_name(self, obj):
         return obj.role.name if obj.role else None
+
+    def get_role_home(self, obj):
+        if obj.role:
+            return obj.role.home_view
+        return 'executive' if obj.is_superuser else 'general'
+
+    def get_role_description(self, obj):
+        return obj.role.description if obj.role else ''
 
     def get_role_permissions(self, obj):
         if not obj.role:
@@ -187,7 +198,7 @@ class RoleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Role
         fields = [
-            'id', 'name', 'code', 'description',
+            'id', 'name', 'code', 'description', 'home_view',
             'can_view_all_projects', 'can_create_project',
             'can_edit_project', 'can_delete_project',
             'can_communicate_with_client', 'can_invite_client',
@@ -204,7 +215,10 @@ class RoleSerializer(serializers.ModelSerializer):
 class TenantBrandingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tenant
-        fields = ['id', 'name', 'primary_color', 'logo_url', 'tagline', 'code']
+        fields = [
+            'id', 'name', 'primary_color', 'logo_url', 'tagline', 'code',
+            'city', 'latitude', 'longitude', 'timezone',
+        ]
         read_only_fields = ['id', 'name']
 
 

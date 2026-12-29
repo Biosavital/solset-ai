@@ -19,6 +19,20 @@ class Tenant(models.Model):
     tagline = models.CharField(
         max_length=200, blank=True, default='', verbose_name='شعار'
     )
+    city = models.CharField(
+        max_length=100, blank=True, default='', verbose_name='شهر'
+    )
+    latitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True,
+        verbose_name='عرض جغرافیایی',
+    )
+    longitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True,
+        verbose_name='طول جغرافیایی',
+    )
+    timezone = models.CharField(
+        max_length=64, default='Asia/Tehran', verbose_name='منطقه زمانی',
+    )
     code = models.CharField(
         max_length=10, blank=True, default='',
         verbose_name='پیشوند کد',
@@ -54,6 +68,30 @@ class Role(models.Model):
     can_manage_roles = models.BooleanField(default=False)
     can_view_audit_log = models.BooleanField(default=False)
     can_view_all_money = models.BooleanField(default=False)
+
+    home_view = models.CharField(
+        max_length=32, default='general',
+        choices=[
+            ('executive', 'نمای مدیریت'),
+            ('technical', 'حاکمیت فنی'),
+            ('development', 'توسعه و مجوزها'),
+            ('portfolio', 'پورتفوی طرح‌ها'),
+            ('governance', 'حاکمیت پروژه'),
+            ('planning', 'برنامه‌ریزی و کنترل'),
+            ('delivery', 'فرماندهی پروژه'),
+            ('site', 'نمای کارگاه'),
+            ('design', 'میز طراحی'),
+            ('procurement', 'قیف تدارکات'),
+            ('quality', 'میز کیفیت'),
+            ('hse', 'میز HSE'),
+            ('finance', 'مالی'),
+            ('crm', 'CRM'),
+            ('general', 'کارهای من'),
+            ('portal', 'پورتال کارفرما'),
+        ],
+        verbose_name='نمای پیش‌فرض داشبورد',
+        help_text='Standard role home view (see core.role_catalog)',
+    )
 
     is_system = models.BooleanField(default=False)
     order = models.IntegerField(default=0)

@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from core.views import (
     MeView,
+    MeOverviewView,
     RegisterView,
     TeamMembersView,
     TeamMemberDetailView,
@@ -37,6 +38,7 @@ router.register('tenants', TenantViewSet, basename='tenant')
 urlpatterns = [
     path('me/', MeView.as_view(), name='me'),
     path('me/widgets/', UserWidgetsView.as_view(), name='me-widgets'),
+    path('me/overview/', MeOverviewView.as_view(), name='me-overview'),
     path('register/', RegisterView.as_view(), name='register'),
     path('profile/', ProfileView.as_view(), name='profile'),
     path('profile/change-password/', ChangePasswordView.as_view(), name='change-password'),
