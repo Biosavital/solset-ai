@@ -51,3 +51,9 @@ pnpm-debug.log*
 *.bak
 *.tmp
 PASSWORDS.md
+
+# Backups (never commit)
+_backups/
+
+# Backups (never commit)
+_backups/
