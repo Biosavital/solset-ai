@@ -25,6 +25,7 @@ import ClientsPage from './pages/ClientsPage'
 import MeetingsPage from './pages/MeetingsPage'
 import TicketDetailPage from './pages/TicketDetailPage'
 import Join from './pages/Join'
+import InquiryPage from './pages/InquiryPage'
 
 function Protected() {
   const { user, loading } = useAuth()
@@ -51,6 +52,7 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/join" element={<Join />} />
+            <Route path="/inquiry" element={<InquiryPage />} />
 
             {/* Client portal (separate shell & token) */}
             <Route path="/portal/login" element={<PortalLogin />} />

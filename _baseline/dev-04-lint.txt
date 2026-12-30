@@ -1,0 +1,24 @@
+
+> frontend@0.0.0 lint
+> eslint .
+
+
+D:\solset-ir\source\frontend\src\pages\MeetingsPage.jsx
+  36:31  warning  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\solset-ir\source\frontend\src\pages\ProjectDetail.jsx
+  416:31  warning  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  524:31  warning  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  630:31  warning  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\solset-ir\source\frontend\src\pages\TicketDetailPage.jsx
+  46:31  warning  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\solset-ir\source\frontend\src\pages\TicketsPage.jsx
+  50:31  warning  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+D:\solset-ir\source\frontend\src\pages\portal\PortalTicketDetailPage.jsx
+  47:31  warning  React Hook useEffect has a missing dependency: 'load'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 7 problems (0 errors, 7 warnings)
+
