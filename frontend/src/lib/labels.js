@@ -48,9 +48,12 @@ export const PAYMENT_STATUS = {
 
 export const DOCUMENT_STATUS = {
   draft: { label: 'پیش‌نویس', tone: 'muted' },
+  pending_pm: { label: 'در انتظار تأیید PM', tone: 'warning' },
+  pending_pmo: { label: 'در انتظار تأیید PMO', tone: 'warning' },
   submitted: { label: 'ارسال‌شده', tone: 'info' },
   under_review: { label: 'در حال بازبینی', tone: 'warning' },
   approved: { label: 'تأییدشده', tone: 'success' },
+  published: { label: 'منتشرشده', tone: 'success' },
   rejected: { label: 'ردشده', tone: 'danger' },
   revised: { label: 'بازنگری‌شده', tone: 'warning' },
   unset: { label: 'بدون وضعیت', tone: 'muted' },

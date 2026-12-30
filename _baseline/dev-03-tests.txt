@@ -1,0 +1,9 @@
+
+  WorkflowLog migration: 0 migrated, 0 already migrated
+System check identified no issues (0 silenced).
+D:\solset-ir\source\backend\.venv\Lib\site-packages\django\core\handlers\base.py:61: UserWarning: No directory at: D:\solset-ir\source\backend\staticfiles\
+  mw_instance = middleware(adapted_handler)
+----------------------------------------------------------------------
+Ran 157 tests in 95.067s
+
+OK

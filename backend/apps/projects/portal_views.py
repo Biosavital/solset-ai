@@ -4,7 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.projects.models import Project, Ticket, TicketMessage, MeetingRequest
+from apps.projects.models import Project, Ticket, TicketMessage, MeetingRequest, Document
 from core.client_auth import IsClient
 from apps.projects.serializers import (
     PortalProjectSerializer, PortalProjectDetailSerializer,
@@ -72,7 +72,10 @@ class PortalProjectViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=["get"])
     def documents(self, request, code=None):
         project = self.get_object()
-        qs = project.documents.filter(visibility="client")
+        qs = project.documents.filter(
+            visibility=Document.Visibility.CLIENT,
+            status=Document.Status.PUBLISHED,
+        )
         return Response(DocumentSerializer(qs, many=True).data)
 
     @action(detail=True, methods=["get", "post"])

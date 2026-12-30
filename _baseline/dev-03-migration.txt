@@ -1,0 +1,23 @@
+DEV-03 (R0-12) — Document.status migration evidence
+Date: 2026-12-30
+Backup: _backups/20261230_230217 (created before migration via _scripts/backup.py)
+
+Before migrate (db.sqlite3):
+  status='' visibility='client':   40
+  status='' visibility='internal': 44
+  total documents: 84
+
+Command: python manage.py migrate projects
+  Applying projects.0007_alter_document_status... OK
+
+After migrate (db.sqlite3):
+  status='draft'     visibility='internal': 44
+  status='published' visibility='client':   40
+  total documents: 84
+
+Normalization: blank client docs -> published (preserve existing portal visibility);
+blank internal docs -> draft; legacy planned/revised/rejected -> draft;
+legacy submitted -> pending_pm. Reverse data migration is RunPython.noop.
+
+Migration check: python manage.py makemigrations --check --dry-run
+  No changes detected

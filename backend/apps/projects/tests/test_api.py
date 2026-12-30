@@ -219,8 +219,9 @@ class DocumentVisibilityTests(BaseProjectTest):
     def test_portal_sees_only_client_docs(self):
         self.project.status = "published"
         self.project.save()
-        Document.objects.create(project=self.project, name="int-doc", visibility="internal")
-        Document.objects.create(project=self.project, name="cli-doc", visibility="client")
+        Document.objects.create(project=self.project, name="int-doc", visibility="internal", status="published")
+        Document.objects.create(project=self.project, name="cli-doc", visibility="client", status="published")
+        Document.objects.create(project=self.project, name="draft-doc", visibility="client", status="draft")
         c = self.api_client(self.project.client)
         r = c.get("/api/portal/projects/TEST-DRAFT/documents/")
         self.assertEqual(r.status_code, 200)

@@ -35,10 +35,15 @@ export default function MeetingsPage() {
 
   useEffect(() => { load() }, [filters.status])
 
-  async function respond(mr, status, note) {
+  async function transitionMeeting(mr, status, note) {
     setBusy(mr.id)
     try {
-      await api.post(`/meeting-requests/${mr.id}/respond/`, { status, response_note: note })
+      const action = status === 'approved' ? 'approve' : 'reject'
+      await api.post(`/meeting-requests/${mr.id}/transition/`, {
+        action,
+        reason: action === 'reject' ? note : '',
+        response_note: note,
+      })
       load()
     } catch (err) {
       alert(err.response?.data?.detail || 'خطا')
@@ -131,7 +136,7 @@ export default function MeetingsPage() {
                   <button
                     onClick={() => {
                       const note = prompt('توضیح (اختیاری):') || ''
-                      respond(m, 'approved', note)
+                      transitionMeeting(m, 'approved', note)
                     }}
                     disabled={busy === m.id}
                     className="px-3 py-1.5 rounded text-xs bg-green-600 hover:bg-green-700 text-white disabled:opacity-50"
@@ -142,7 +147,7 @@ export default function MeetingsPage() {
                     onClick={() => {
                       const note = prompt('دلیل رد (اجباری):') || ''
                       if (!note.trim()) return
-                      respond(m, 'rejected', note)
+                      transitionMeeting(m, 'rejected', note)
                     }}
                     disabled={busy === m.id}
                     className="px-3 py-1.5 rounded text-xs bg-red-600 hover:bg-red-700 text-white disabled:opacity-50"

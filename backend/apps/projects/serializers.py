@@ -302,10 +302,14 @@ class PortalProjectDetailSerializer(PortalProjectSerializer):
         return obj.milestones.count()
 
     def get_documents_count(self, obj):
-        return obj.documents.count()
+        return obj.documents.filter(
+            visibility="client", status="published",
+        ).count()
 
     def get_documents_client_count(self, obj):
-        return obj.documents.filter(visibility="client").count()
+        return obj.documents.filter(
+            visibility="client", status="published",
+        ).count()
 
     def get_payments_count(self, obj):
         return obj.payments.count()
@@ -329,3 +333,7 @@ class PortalProjectDetailSerializer(PortalProjectSerializer):
 class TransitionInputSerializer(serializers.Serializer):
     action = serializers.CharField(max_length=32)
     reason = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class MeetingTransitionInputSerializer(TransitionInputSerializer):
+    response_note = serializers.CharField(required=False, allow_blank=True, default="")

@@ -15,6 +15,7 @@ const STATUS_STYLE = {
 }
 const PRIORITY_LABELS = { low: 'کم', normal: 'عادی', high: 'فوری' }
 const AUTHOR_LABELS = { user: 'ادمین', client: 'کارفرما', unknown: 'نامعلوم' }
+const TICKET_ACTIONS = { in_progress: 'start', closed: 'close', open: 'reopen' }
 
 const CARD_STYLE = { background: 'var(--surface)', border: '1px solid var(--border)' }
 const INPUT_STYLE = { background: 'var(--surface-alt)', color: 'var(--text)', border: '1px solid var(--border)' }
@@ -62,7 +63,7 @@ export default function TicketDetailPage() {
   async function setStatus(newStatus) {
     setBusy(newStatus)
     try {
-      await api.post(`/tickets/${id}/set-status/`, { status: newStatus })
+      await api.post(`/tickets/${id}/transition/`, { action: TICKET_ACTIONS[newStatus] })
       await load()
     } catch (err) {
       alert(err.response?.data?.detail || 'خطا در تغییر وضعیت')
@@ -155,7 +156,7 @@ export default function TicketDetailPage() {
                 {busy === 'in_progress' ? '...' : 'شروع بررسی'}
               </button>
             )}
-            {ticket.status !== 'closed' && (
+            {ticket.status === 'in_progress' && (
               <button
                 onClick={() => setStatus('closed')}
                 disabled={busy === 'closed'}

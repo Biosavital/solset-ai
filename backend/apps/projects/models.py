@@ -148,6 +148,13 @@ class Document(models.Model):
         INTERNAL = "internal", "Internal"
         CLIENT = "client", "Client"
 
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PENDING_PM = "pending_pm", "Pending PM"
+        PENDING_PMO = "pending_pmo", "Pending PMO"
+        APPROVED = "approved", "Approved"
+        PUBLISHED = "published", "Published"
+
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="documents")
     name = models.CharField(max_length=255)
     type = models.CharField(max_length=32, blank=True)
@@ -164,8 +171,9 @@ class Document(models.Model):
     )
     revision = models.CharField(max_length=8, blank=True, default="")
     status = models.CharField(
-        max_length=24, blank=True, default="",
-        help_text="planned / submitted / approved / rejected / revised",
+        max_length=16,
+        choices=Status.choices,
+        default=Status.DRAFT,
     )
     planned_date = models.DateField(null=True, blank=True)
     actual_date = models.DateField(null=True, blank=True)

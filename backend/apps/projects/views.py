@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import viewsets
@@ -6,7 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.projects.models import (
-    Project, Ticket, MeetingRequest, TicketMessage,
+    Project, Ticket, MeetingRequest, TicketMessage, Document,
 )
 from apps.projects.permissions import IsInternalUser
 from apps.projects.serializers import (
@@ -14,7 +15,7 @@ from apps.projects.serializers import (
     MilestoneSerializer, DocumentSerializer, PaymentSerializer,
     WorkflowLogSerializer, TicketSerializer, TicketMessageSerializer, MeetingRequestSerializer,
     ProcurementItemSerializer, ProgressSnapshotSerializer,
-    TransitionInputSerializer,
+    TransitionInputSerializer, MeetingTransitionInputSerializer,
 )
 from apps.workflow.services import (
     WorkflowError, transition, available_actions, next_state_preview,
@@ -210,7 +211,7 @@ class TicketViewSet(viewsets.ReadOnlyModelViewSet):
         })
 
 class MeetingRequestViewSet(viewsets.ReadOnlyModelViewSet):
-    """List all meeting requests (internal only) + respond."""
+    """List all meeting requests (internal only) + workflow transition."""
     serializer_class = MeetingRequestSerializer
     permission_classes = [IsAuthenticated, IsInternalUser]
 
@@ -232,22 +233,82 @@ class MeetingRequestViewSet(viewsets.ReadOnlyModelViewSet):
         return qs
 
     @action(detail=True, methods=["post"])
-    def respond(self, request, pk=None):
+    def transition(self, request, pk=None):
         mr = self.get_object()
-        if mr.status != "pending":
-            return Response(
-                {"detail": "only pending meeting requests can be responded"},
-                status=400,
+        ser = MeetingTransitionInputSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        try:
+            with transaction.atomic():
+                log = transition(
+                    mr,
+                    data["action"],
+                    actor=request.user,
+                    reason=data.get("reason", ""),
+                )
+                if mr.status in (
+                    MeetingRequest.Status.APPROVED,
+                    MeetingRequest.Status.REJECTED,
+                ):
+                    mr.response_note = data.get("response_note", "")
+                    mr.responded_by = request.user
+                    mr.responded_at = timezone.now()
+                    mr.save(update_fields=[
+                        "response_note", "responded_by", "responded_at",
+                    ])
+        except WorkflowError as e:
+            return Response({"detail": str(e)}, status=400)
+        return Response({
+            "log": WorkflowLogSerializer(log).data,
+            "meeting_request": MeetingRequestSerializer(mr).data,
+        })
+
+    @action(detail=True, methods=["get"], url_path="available-actions")
+    def available_actions_view(self, request, pk=None):
+        mr = self.get_object()
+        return Response({
+            "actions": available_actions(mr, request.user),
+            "preview": next_state_preview(mr, request.user),
+        })
+
+
+class DocumentViewSet(viewsets.ReadOnlyModelViewSet):
+    """Documents across all projects in the user's tenant (internal only)."""
+    serializer_class = DocumentSerializer
+    permission_classes = [IsAuthenticated, IsInternalUser]
+
+    def get_queryset(self):
+        qs = Document.objects.all().select_related("project", "uploaded_by")
+        u = self.request.user
+        if not u.is_superuser:
+            if not u.tenant_id:
+                return qs.none()
+            qs = qs.filter(project__tenant_id=u.tenant_id)
+        return qs
+
+    @action(detail=True, methods=["post"])
+    def transition(self, request, pk=None):
+        doc = self.get_object()
+        ser = TransitionInputSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            log = transition(
+                doc,
+                ser.validated_data["action"],
+                actor=request.user,
+                reason=ser.validated_data.get("reason", ""),
             )
-        new_status = request.data.get("status")
-        if new_status not in ("approved", "rejected"):
-            return Response(
-                {"detail": "status must be 'approved' or 'rejected'"},
-                status=400,
-            )
-        mr.status = new_status
-        mr.response_note = (request.data.get("response_note") or "").strip()
-        mr.responded_by = request.user
-        mr.responded_at = timezone.now()
-        mr.save()
-        return Response(MeetingRequestSerializer(mr).data)
+        except WorkflowError as e:
+            return Response({"detail": str(e)}, status=400)
+        return Response({
+            "log": WorkflowLogSerializer(log).data,
+            "document": DocumentSerializer(doc).data,
+        })
+
+    @action(detail=True, methods=["get"], url_path="available-actions")
+    def available_actions_view(self, request, pk=None):
+        doc = self.get_object()
+        return Response({
+            "actions": available_actions(doc, request.user),
+            "preview": next_state_preview(doc, request.user),
+        })
