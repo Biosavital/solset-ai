@@ -33,14 +33,28 @@ def get_workflow(entity_type, tenant=None):
     ).first()
 
 
+def _entity_tenant_id(entity):
+    """Tenant of an entity: own FK, else its project's tenant (tickets/meetings/docs)."""
+    tenant_id = getattr(entity, "tenant_id", None)
+    if tenant_id is not None:
+        return tenant_id
+    project = getattr(entity, "project", None)
+    if project is not None:
+        return getattr(project, "tenant_id", None)
+    return None
+
+
 def _can_access_tenant(entity, actor):
-    """Defense-in-depth: actor must be in same tenant as entity."""
+    """Defense-in-depth: actor must be in same tenant as entity.
+
+    Fail-closed: a missing tenant on either side denies access (superuser excepted).
+    """
     if getattr(actor, "is_superuser", False):
         return True
-    entity_tenant_id = getattr(entity, "tenant_id", None)
+    entity_tenant_id = _entity_tenant_id(entity)
     actor_tenant_id = getattr(actor, "tenant_id", None)
     if entity_tenant_id is None or actor_tenant_id is None:
-        return True
+        return False
     return entity_tenant_id == actor_tenant_id
 
 

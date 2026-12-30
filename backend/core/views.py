@@ -372,19 +372,7 @@ class RoleViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user.tenant_id:
             raise ValidationError('شما به هیچ فضای کاری متصل نیستید.')
-        code = secrets.token_urlsafe(32)
-        while Client.objects.filter(setup_token=code).exists():
-            code = secrets.token_urlsafe(32)
-
-        serializer.save(
-            tenant=user.tenant,
-            created_by=user,
-            password='',
-            is_active=False,
-            email_verified=False,
-            setup_token=code,
-            setup_token_expires_at=timezone.now() + timedelta(days=7),
-        )
+        serializer.save(tenant=user.tenant)
 
     def perform_destroy(self, instance):
         if instance.is_system:

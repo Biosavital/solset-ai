@@ -32,6 +32,7 @@ class PortalProjectViewSet(viewsets.ReadOnlyModelViewSet):
         return Project.objects.filter(
             status="published",
             client=client,
+            tenant=client.tenant,
         ).select_related("client")
       
     def get_serializer_class(self):

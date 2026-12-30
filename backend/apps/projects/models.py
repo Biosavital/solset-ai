@@ -1,5 +1,6 @@
 import uuid
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -76,6 +77,15 @@ class Project(models.Model):
 
     def __str__(self):
         return f"{self.code} — {self.name}"
+
+    def clean(self):
+        """Invariant: project tenant must match the client's tenant."""
+        super().clean()
+        if self.client_id and self.tenant_id:
+            if self.client.tenant_id != self.tenant_id:
+                raise ValidationError({
+                    'client': 'کارفرمای پروژه باید متعلق به همان فضای کاری پروژه باشد.',
+                })
 
     @property
     def overall_progress(self) -> int:

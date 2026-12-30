@@ -31,6 +31,8 @@ class ProjectViewSet(viewsets.ReadOnlyModelViewSet):
         qs = Project.objects.all().select_related("client")
         u = self.request.user
         if not u.is_superuser:
+            if not u.tenant_id:
+                return qs.none()
             qs = qs.filter(tenant_id=u.tenant_id)
         return qs
 
@@ -166,6 +168,8 @@ class TicketViewSet(viewsets.ReadOnlyModelViewSet):
         )
         u = self.request.user
         if not u.is_superuser:
+            if not u.tenant_id:
+                return qs.none()
             qs = qs.filter(project__tenant_id=u.tenant_id)
             role = getattr(u, "role", None)
             if not (role and role.can_communicate_with_client):
@@ -216,6 +220,8 @@ class MeetingRequestViewSet(viewsets.ReadOnlyModelViewSet):
         )
         u = self.request.user
         if not u.is_superuser:
+            if not u.tenant_id:
+                return qs.none()
             qs = qs.filter(project__tenant_id=u.tenant_id)
             role = getattr(u, "role", None)
             if not (role and role.can_communicate_with_client):

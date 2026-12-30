@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
@@ -136,6 +137,16 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+    def clean(self):
+        """Invariant: a user's role must belong to the user's own tenant."""
+        super().clean()
+        if self.role_id:
+            role_tenant_id = getattr(self.role, 'tenant_id', None)
+            if role_tenant_id != self.tenant_id:
+                raise ValidationError({
+                    'role': 'نقش انتخاب‌شده باید متعلق به همان فضای کاری کاربر باشد.',
+                })
 
 
 class Invitation(models.Model):
