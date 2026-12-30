@@ -1,3 +1,5 @@
+from django.db import transaction
+
 from apps.workflow.models import Workflow, WorkflowLog
 
 
@@ -75,45 +77,69 @@ def _find_transition(wf, from_state, action):
 
 
 def transition(entity, action_code, actor, reason=""):
+    """Execute a workflow transition atomically and race-safely.
+
+    The entity row is reloaded under ``select_for_update()`` inside a single
+    ``transaction.atomic()`` block, so validation always runs against the
+    committed state; on PostgreSQL concurrent transitions serialize on the row
+    lock (the second writer re-reads the new state and is rejected). The status
+    update and the WorkflowLog insert commit or roll back together.
+    """
     if not _can_access_tenant(entity, actor):
         raise WorkflowError("permission denied: entity is not in your tenant")
 
     entity_type = entity_type_for(entity)
-    tenant = getattr(entity, "tenant", None)
-    wf = get_workflow(entity_type, tenant=tenant)
-    if not wf:
-        raise WorkflowError(f"No active workflow for '{entity_type}'")
+    model = type(entity)
 
-    current_state = entity.status
-    t = _find_transition(wf, current_state, action_code)
-    if not t:
-        raise WorkflowError(
-            f"Action '{action_code}' is not valid from state '{current_state}'"
+    with transaction.atomic():
+        # Row-level lock (PostgreSQL). SQLite ignores FOR UPDATE, but
+        # transaction.atomic() still makes status + log atomic there.
+        try:
+            locked = model._default_manager.select_for_update().get(pk=entity.pk)
+        except model.DoesNotExist:
+            raise WorkflowError("entity no longer exists")
+
+        if not _can_access_tenant(locked, actor):
+            raise WorkflowError("permission denied: entity is not in your tenant")
+
+        tenant = getattr(locked, "tenant", None)
+        wf = get_workflow(entity_type, tenant=tenant)
+        if not wf:
+            raise WorkflowError(f"No active workflow for '{entity_type}'")
+
+        old_state = locked.status
+        t = _find_transition(wf, old_state, action_code)
+        if not t:
+            raise WorkflowError(
+                f"Action '{action_code}' is not valid from state '{old_state}'"
+            )
+
+        if not _actor_can_perform(actor, t):
+            actor_role = getattr(getattr(actor, "role", None), "code", None)
+            raise WorkflowError(
+                f"Role '{actor_role}' is not allowed to perform '{action_code}'"
+            )
+
+        if t.get("requires_reason") and not reason:
+            raise WorkflowError(f"Reason is required for action '{action_code}'")
+
+        locked.status = t["to"]
+        locked.save(update_fields=["status"])
+
+        log = WorkflowLog.objects.create(
+            workflow=wf,
+            entity_type=entity_type,
+            entity_id=str(locked.pk),
+            from_state=old_state,
+            to_state=t["to"],
+            action=action_code,
+            actor=actor,
+            reason=reason,
         )
 
-    if not _actor_can_perform(actor, t):
-        actor_role = getattr(getattr(actor, "role", None), "code", None)
-        raise WorkflowError(
-            f"Role '{actor_role}' is not allowed to perform '{action_code}'"
-        )
-
-    if t.get("requires_reason") and not reason:
-        raise WorkflowError(f"Reason is required for action '{action_code}'")
-
-    old_state = entity.status
-    entity.status = t["to"]
-    entity.save(update_fields=["status"])
-
-    return WorkflowLog.objects.create(
-        workflow=wf,
-        entity_type=entity_type,
-        entity_id=str(entity.pk),
-        from_state=old_state,
-        to_state=t["to"],
-        action=action_code,
-        actor=actor,
-        reason=reason,
-    )
+    # Committed: keep the caller's instance (reused by API serializers) in sync.
+    entity.status = locked.status
+    return log
 
 
 def available_actions(entity, actor):
