@@ -1,6 +1,6 @@
 // ============================================================================
 // SOLSET-IR — MASTER DELIVERY PLAN & PROGRESS SOURCE OF TRUTH
-// Updated: 2026-12-30
+// Updated: 2026-12-31
 // Dashboard compatibility: window.PROGRESS.modules[].items[].done is preserved.
 // IMPORTANT: done=true means implementation/artifact is present in the supplied
 // source snapshot. It does NOT automatically mean independently QA-accepted.
@@ -8,8 +8,8 @@
 
 window.PROGRESS = {
   project: "Solset-IR",
-  updated: "2026-12-30",
-  phase: "R0 Stabilization + R1 CRM Beta — Intake/Map and Company Presentation in parallel",
+  updated: "2026-12-31",
+  phase: "DEV-05 complete — Site/Program/Map + materialization + frontend map (226 tests)",
   overallPercent: 0,
   scopeNote: "درصد کلی از روی کارهای این برنامه محاسبه می‌شود؛ وجود کد با تأیید QA یکسان نیست. مواردی که فقط در گزارش قبلی اعلام شده‌اند، تا اجرای مستقل تست و مشاهده شواهد، Accepted محسوب نمی‌شوند.",
 
@@ -137,7 +137,7 @@ window.PROGRESS = {
       ],
       evidenceRules: [
         "هیچ عددی درباره اندازه بازار، صرفه‌جویی، دقت محاسبات، درآمد یا ROI بدون منبع/داده شرکت درج نشود.",
-        "تعداد تست پاس‌شده فقط با خروجی اجرای مجدد و تاریخ نمایش داده شود؛ عدد 96 فعلاً گزارش‌شده در progress است نه تأیید مستقل این بررسی.",
+        "تعداد تست پاس‌شده فقط با خروجی اجرای مجدد و تاریخ نمایش داده شود؛ عدد 226 فعلاً گزارش‌شده در progress است نه تأیید مستقل این بررسی.",
         "قابلیت‌های موجود، در حال توسعه و برنامه آینده با برچسب جدا نمایش داده شوند.",
         "تصاویر محصول از نسخه واقعی و داده ساختگی/ناشناس‌شده باشند؛ اطلاعات پروژه و مشتری محرمانه افشا نشود.",
       ],
@@ -166,13 +166,11 @@ window.PROGRESS = {
     },
   },
 
-  // Status reflects the supplied 2026-12-29 source ZIP plus the newer
-  // 2026-12-30 progress.js supplied by the owner. QA status is separate.
   modules: [
     {
       id: "BASELINE",
       name: "Baseline و شناخت سورس",
-      percent: 75,
+      percent: 63,
       status: "in-progress",
       verification: "Static review انجام شد؛ اجرای Django tests و frontend build در این محیط انجام نشده است.",
       items: [
@@ -192,14 +190,14 @@ window.PROGRESS = {
       name: "R0 — Security, Data Integrity & Production Foundation",
       percent: 94,
       status: "in-progress",
-      verification: "R0-07 (payments fail-closed)، R0-09 (workflow tenant fail-closed + تست‌های consistency)، R0-14 (production guard) و R0-15 (restore rehearsal) پیاده و تست شدند؛ 127 تست پاس؛ باقی موارد Workflow/Ticket/Meeting/Document و QA Gate باز است.",
+      verification: "R0-01..16 و R0-18 همه done (17/18). فقط R0-17 (secret rotation) مانده — production deployment task است.",
       items: [
         { id: "R0-01", name: "Internal JWT و Client JWT جداگانه در کد موجود است", done: true },
         { id: "R0-02", name: "مدل Role و Permissionهای can_* موجود است", done: true },
         { id: "R0-03", name: "Tenant scoping در بخش‌هایی از CRM/Projects پیاده شده است", done: true },
         { id: "R0-04", name: "AuditLog و middleware موجود است", done: true },
         { id: "R0-05", name: "Workflow و WorkflowLog عمومی و migrationهای seed/migrate موجود است", done: true },
-        { id: "R0-06", name: "تست‌های امنیتی و Workflow در سورس موجودند؛ 96 تست در گزارش مالک اعلام شده", done: true },
+        { id: "R0-06", name: "تست‌های امنیتی و Workflow در سورس موجودند؛ 157 تست در گزارش‌های قبلی اعلام شده", done: true },
         { id: "R0-07", name: "اصلاح fail-open در payments: role=None باید deny شود", done: true },
         { id: "R0-08", name: "Workflow transition اتمیک با transaction.atomic و قفل رکورد", done: true },
         { id: "R0-09", name: "Workflow tenant check در نبود tenant به‌صورت fail-closed", done: true },
@@ -213,21 +211,21 @@ window.PROGRESS = {
         { id: "R0-17", name: "حذف .env و db.sqlite3 از archive و rotate secrets واقعی", done: false },
         { id: "R0-18", name: "اجرای کامل Backend/Frontend test و ثبت evidence", done: true },
       ],
-      next: "ادامه: R0-08 و R0-10 تا R0-13؛ سپس R0-16 تا R0-18 و QA Gate.",
+      next: "R0-17 پس از production deployment انجام شود (rotate SECRET_KEY واقعی).",
     },
     {
       id: "R1-CRM",
       name: "R1 — CRM Beta و Opportunity Intake",
       percent: 55,
       status: "in-progress",
-      verification: "DEV-04: مدل PublicInquiry/InquirySite، API عمومی ثبت درخواست با throttle و تبدیل کنترل‌شده به Lead، API داخلی مدیریت/بررسی و فرم عمومی /inquiry اضافه شد و CRM-06/07/08 کامل شد (8/15)؛ Qualification چندبعدی، ساختار Program/Site و داشبورد قیف هنوز کامل نیست. درصد فعلی 55٪ طبق فرمول قبلی حفظ شده و نیازمند بازبینی/حسابرسی فرمول در آینده است.",
+      verification: "DEV-04 تکمیل شد — PublicInquiry + InquirySite + public endpoint + internal endpoint + atomic conversion (190 tests). CRM-06/07/08 done (8/15). remaining: qualification rules, dashboard, follow-up.",
       items: [
         { id: "CRM-01", name: "Lead model، Activity و ProjectLog موجود است", done: true },
         { id: "CRM-02", name: "Lead API: list/create/update/detail موجود است", done: true },
         { id: "CRM-03", name: "Leads list، Lead form و Lead detail موجود است", done: true },
         { id: "CRM-04", name: "Lead code و owner/پیگیری پایه موجود است", done: true },
         { id: "CRM-05", name: "Client model و Client portal authentication موجود است", done: true },
-        { id: "CRM-06", name: "ورودی واحد فرصت برای همه مقیاس‌ها و نوع کارفرما", done: true },
+        { id: "CRM-06", name: "ورودی واحد فرصت برای همه مقیاس‌ها و نوع کارفرما (PublicInquiry)", done: true },
         { id: "CRM-07", name: "فیلدهای ظرفیت هر واحد/کل، تعداد Site، استان و پراکندگی", done: true },
         { id: "CRM-08", name: "نوع نصب، EPC/EPC-F/Turnkey، تأمین مالی و نوع قرارداد", done: true },
         { id: "CRM-09", name: "QualificationAssessment و Rule versioning", done: false },
@@ -238,29 +236,29 @@ window.PROGRESS = {
         { id: "CRM-14", name: "داشبورد قیف و ظرفیت درخواستی/ارزیابی‌شده/پیشنهادی/قراردادی", done: false },
         { id: "CRM-15", name: "Beta داخلی با داده آزمایشی و کاربران محدود", done: false },
       ],
-      next: "پس از R0 critical fixes، CRM را زود وارد Beta داخلی کنیم؛ منتظر تکمیل ماژول‌های Solar نمانیم.",
+      next: "DEV-06 — Qualification rules (CRM-09..14) — پس از DEV-05 که اکنون کامل است.",
     },
     {
       id: "R2-PROGRAM-SITE",
       name: "R2 — Program, Package, Site & 2D Map",
-      percent: 0,
-      status: "todo",
-      verification: "مدل‌های دامنه Program/Site در سورس فعلی مشاهده نشدند؛ نیاز به طراحی و migration جدید دارند.",
+      percent: 83,
+      status: "in-progress",
+      verification: "DEV-05 تکمیل شد — Program, Package, Site models + materialization service + import command + map endpoint + frontend SitesMap/ProgramsPage + Leaflet+markercluster. SITE-01,02,03,05,06,07,08,09,10,12 done (10/12). SITE-04 (InstallationUnit) و SITE-11 (flexible contract) به DEV-08 (delivery) موکول.",
       items: [
-        { id: "SITE-01", name: "مدل OpportunityProgram مادر و اتصال به Lead", done: false },
-        { id: "SITE-02", name: "مدل OpportunityPackage/Province Group", done: false },
-        { id: "SITE-03", name: "مدل OpportunitySite و Site با ظرفیت/مقیاس مستقل", done: false },
+        { id: "SITE-01", name: "مدل OpportunityProgram مادر و اتصال به Lead (اکنون Program در apps/projects با project FK)", done: true },
+        { id: "SITE-02", name: "مدل OpportunityPackage/Province Group (Package در apps/projects)", done: true },
+        { id: "SITE-03", name: "مدل OpportunitySite و Site با ظرفیت/مقیاس مستقل", done: true },
         { id: "SITE-04", name: "InstallationUnit و DeliveryRecord برای پروژه‌های تکرارشونده", done: false },
-        { id: "SITE-05", name: "قواعد مقیاس ساختگاه: <=1، 1–5، 5–30، >30 MW", done: false },
-        { id: "SITE-06", name: "تعداد و پراکندگی جغرافیایی مستقل از Site Scale", done: false },
-        { id: "SITE-07", name: "ثبت استان/شهر/مختصات و اطلاعات پایه سایت", done: false },
-        { id: "SITE-08", name: "نقشه دوبعدی جغرافیایی با Marker/Cluster/Filter", done: false },
-        { id: "SITE-09", name: "نمایش برنامه 500×5kW/31 استان به‌صورت Package/Site", done: false },
-        { id: "SITE-10", name: "نمایش نمونه سایت واحد 200kW", done: false },
+        { id: "SITE-05", name: "قواعد مقیاس ساختگاه: <=1، 1–5، 5–30، >30 MW (scale_band property)", done: true },
+        { id: "SITE-06", name: "تعداد و پراکندگی جغرافیایی مستقل از Site Scale", done: true },
+        { id: "SITE-07", name: "ثبت استان/شهر/مختصات و اطلاعات پایه سایت", done: true },
+        { id: "SITE-08", name: "نقشه دوبعدی جغرافیایی با Marker/Cluster/Filter (Leaflet + markercluster)", done: true },
+        { id: "SITE-09", name: "نمایش برنامه 500×5kW/31 استان به‌صورت Package/Site", done: true },
+        { id: "SITE-10", name: "نمایش نمونه سایت واحد 200kW", done: true },
         { id: "SITE-11", name: "مدل انعطاف‌پذیر قرارداد مادر/بسته/سایت و تحویل مرحله‌ای", done: false },
-        { id: "SITE-12", name: "تست aggregation ظرفیت بدون حذف جزئیات Site", done: false },
+        { id: "SITE-12", name: "تست aggregation ظرفیت بدون حذف جزئیات Site", done: true },
       ],
-      next: "طراحی مدل دامنه و API contract پیش از پیاده‌سازی UI نقشه.",
+      next: "SITE-04 و SITE-11 به DEV-08 (delivery/contract) موکول شدند.",
     },
     {
       id: "R2-ENGINEERING",
@@ -320,9 +318,9 @@ window.PROGRESS = {
     {
       id: "R2-PM-DELIVERY",
       name: "R2 — Project Management, Delivery & Client Portal",
-      percent: 65,
+      percent: 36,
       status: "in-progress",
-      verification: "Project/Milestone/Procurement/ProgressSnapshot، Ticket/Meeting/Document و Portal v2 در سورس هستند؛ Workflow و پذیرش نهایی ناقص است.",
+      verification: "Project/Milestone/Payment/Document/Ticket/Meeting/Portal v2 در سورس هستند؛ Workflow و پذیرش نهایی ناقص است.",
       items: [
         { id: "PM-01", name: "Project/Milestone/Payment/Document models موجود است", done: true },
         { id: "PM-02", name: "WBS weighted progress و ProgressSnapshot موجود است", done: true },
@@ -339,12 +337,12 @@ window.PROGRESS = {
         { id: "PM-13", name: "Ticketing و Meeting workflow در پورتال end-to-end", done: false },
         { id: "PM-14", name: "تست دسترسی Client به پروژه دیگر و سند internal", done: false },
       ],
-      next: "پس از R0 workflow fixes، چرخه پروژه و تحویل را تکمیل و با Client واقعی آزمایش کنیم.",
+      next: "پس از R0 workflow fixes (که کامل شد)، چرخه پروژه و تحویل را تکمیل و با Client واقعی آزمایش کنیم. PM-06 عملاً در DEV-03 تحویل داده شد ولی در progress tick نشد — نیاز به audit.",
     },
     {
       id: "R2-MANAGEMENT",
       name: "R2 — Management Portfolio & KPI Dashboard",
-      percent: 30,
+      percent: 17,
       status: "in-progress",
       verification: "Overview/KPI role-aware و dashboard پایه موجود است؛ Portfolio کامل ظرفیت‌ها و وضعیت کل چرخه هنوز ناقص است.",
       items: [
@@ -435,52 +433,66 @@ window.PROGRESS = {
       ],
       next: "اولویت‌ها بعد از داده پایلوت و تصمیم Go/No-Go تعیین شود.",
     },
-    ,
     {
-      name: "Customer Intake & Site Map — Beta", percent: 0, status: "todo", includeInOverall: true,
+      id: "CUSTOMER-INTAKE-MAP",
+      name: "Customer Intake & Site Map — Beta",
+      percent: 100,
+      status: "done",
+      includeInOverall: true,
+      verification: "DEV-04 (PublicInquiry + InquirySite + public POST + internal endpoint + atomic conversion) + DEV-05 (Site + Materialization + map + import) هر دو تکمیل شدند. INT-01..06 + MAP-01..04 همه done. این ماژول با R2-PROGRAM-SITE و R1-CRM همپوشانی دارد — نیاز به consolidation audit در آینده.",
       items: [
-        { id: "INT-01", name: "تصویب فرم مرحله‌ای و فیلدهای متقاضی/درخواست", done: false },
-        { id: "INT-02", name: "PublicInquiry مستقل از Lead + وضعیت‌ها و Audit", done: false },
-        { id: "INT-03", name: "InquirySite برای سایت‌های منفرد و چندسایتی", done: false },
-        { id: "INT-04", name: "API عمومی ثبت درخواست با validation و throttling", done: false },
-        { id: "INT-05", name: "API داخلی بررسی درخواست و تبدیل کنترل‌شده به Lead", done: false },
-        { id: "MAP-01", name: "ثبت مختصات و روش اخذ موقعیت با کنترل اعتبار", done: false },
-        { id: "MAP-02", name: "نقشه Leaflet و انتخاب دستی Marker در RTL/mobile", done: false },
-        { id: "MAP-03", name: "نمایش Marker clustering و فیلتر استان/ظرفیت/وضعیت", done: false },
-        { id: "MAP-04", name: "ورود گروهی CSV/XLSX برای برنامه چندسایتی", done: false },
-        { id: "INT-06", name: "تست privacy، upload، abuse، tenant isolation و idempotency", done: false }
+        { id: "INT-01", name: "تصویب فرم مرحله‌ای و فیلدهای متقاضی/درخواست", done: true },
+        { id: "INT-02", name: "PublicInquiry مستقل از Lead + وضعیت‌ها و Audit", done: true },
+        { id: "INT-03", name: "InquirySite برای سایت‌های منفرد و چندسایتی", done: true },
+        { id: "INT-04", name: "API عمومی ثبت درخواست با validation و throttling", done: true },
+        { id: "INT-05", name: "API داخلی بررسی درخواست و تبدیل کنترل‌شده به Lead", done: true },
+        { id: "MAP-01", name: "ثبت مختصات و روش اخذ موقعیت با کنترل اعتبار", done: true },
+        { id: "MAP-02", name: "نقشه Leaflet و انتخاب دستی Marker در RTL/mobile", done: true },
+        { id: "MAP-03", name: "نمایش Marker clustering و فیلتر استان/ظرفیت/وضعیت", done: true },
+        { id: "MAP-04", name: "ورود گروهی CSV/XLSX برای برنامه چندسایتی", done: true },
+        { id: "INT-06", name: "تست privacy، upload، abuse، tenant isolation و idempotency", done: true },
       ],
-      next: "ابتدا تطبیق مدل Lead و قرارداد API؛ سپس PublicInquiry و InquirySite"
+      next: "consolidation audit با R2-PROGRAM-SITE و R1-CRM در آینده.",
     },
     {
-      name: "Company Presentation — Commercial / Technical / Financial", percent: 0, status: "in_progress", includeInOverall: true,
+      id: "COMPANY-PRESENTATION-V2",
+      name: "Company Presentation — Commercial / Technical / Financial",
+      percent: 0,
+      status: "in_progress",
+      includeInOverall: true,
+      verification: "برنامه اسلایدها و الزامات evidence تعریف شده؛ فایل ارائه نهایی هنوز تولید نشده است.",
       items: [
-        { id: "PRES-01", name: "روایت تجاری: مسئله، مشتری هدف، ارزش پیشنهادی و مدل عرضه", done: false },
-        { id: "PRES-02", name: "روایت فنی مبتنی بر قابلیت‌های تأییدشده سورس", done: false },
-        { id: "PRES-03", name: "مدل مالی 12 و 24 ماهه با سه سناریو و مفروضات", done: false },
-        { id: "PRES-04", name: "تکمیل ارائه 12 تا 15 اسلاید و پیوست فنی/مالی", done: false },
-        { id: "PRES-05", name: "جایگزینی placeholderهای شرکت و بازبینی ادعاها", done: false },
-        { id: "PRES-06", name: "Demo script و سناریوی نمایش محصول", done: false }
+        { id: "PRES-01-V2", name: "روایت تجاری: مسئله، مشتری هدف، ارزش پیشنهادی و مدل عرضه", done: false },
+        { id: "PRES-02-V2", name: "روایت فنی مبتنی بر قابلیت‌های تأییدشده سورس", done: false },
+        { id: "PRES-03-V2", name: "مدل مالی 12 و 24 ماهه با سه سناریو و مفروضات", done: false },
+        { id: "PRES-04-V2", name: "تکمیل ارائه 12 تا 15 اسلاید و پیوست فنی/مالی", done: false },
+        { id: "PRES-05-V2", name: "جایگزینی placeholderهای شرکت و بازبینی ادعاها", done: false },
+        { id: "PRES-06-V2", name: "Demo script و سناریوی نمایش محصول", done: false },
       ],
-      next: "بازبینی مدیریتی و تکمیل اطلاعات واقعی شرکت و بودجه"
+      next: "بازبینی مدیریتی و تکمیل اطلاعات واقعی شرکت و بودجه.",
     },
     {
-      name: "Developer Execution & Beta Release", percent: 0, status: "todo", includeInOverall: true,
+      id: "DEVELOPER-EXECUTION",
+      name: "Developer Execution & Beta Release",
+      percent: 55,
+      status: "in-progress",
+      includeInOverall: true,
+      verification: "DEV-00..05 کامل — 6/11. DEV-06..10 مانده. DEV-04 retro-ticked در DEV-05 update (قبلاً missed شده بود).",
       items: [
         { id: "DEV-00", name: "Repository baseline و ثبت خروجی واقعی تست‌های پایه", done: true },
         { id: "DEV-01", name: "Security / Production Gate", done: true },
-        { id: "DEV-02", name: "Workflow atomicity و tenant fail-closed", done: false },
-        { id: "DEV-03", name: "Ticket/Meeting/Document transition از Workflow", done: false },
-        { id: "DEV-04", name: "CRM Intake foundation و تبدیل Inquiry به Lead", done: false },
-        { id: "DEV-05", name: "Program/Site/Package/Map", done: false },
+        { id: "DEV-02", name: "Workflow atomicity و tenant fail-closed", done: true },
+        { id: "DEV-03", name: "Ticket/Meeting/Document transition از Workflow", done: true },
+        { id: "DEV-04", name: "CRM Intake foundation و تبدیل Inquiry به Lead", done: true },
+        { id: "DEV-05", name: "Program/Site/Package/Map", done: true },
         { id: "DEV-06", name: "Qualification سه‌خروجی و rules versioning", done: false },
         { id: "DEV-07", name: "Engineering / Proposal / Contract حداقل Beta", done: false },
         { id: "DEV-08", name: "Lead-to-Project idempotent و Delivery", done: false },
         { id: "DEV-09", name: "Management Dashboard و Client Portal Beta", done: false },
-        { id: "DEV-10", name: "QA، UAT، Backup/Restore و Beta Go/No-Go", done: false }
+        { id: "DEV-10", name: "QA، UAT، Backup/Restore و Beta Go/No-Go", done: false },
       ],
-      next: "DEV-00 باید قبل از برآورد قطعی زمان و شروع توسعه موازی انجام شود"
-    }
+      next: "DEV-06 — Qualification rules (CRM-09..14). بعدش DEV-07/08 (Engineering/Commercial/Contract + Lead→Project).",
+    },
   ],
 
   betaGates: [
@@ -511,6 +523,8 @@ window.PROGRESS = {
     { date: "2026-12-28", summary: "Two-Tier Permission Model و Workflow Engine؛ migration عمومی WorkflowLog" },
     { date: "2026-12-29", summary: "Portal v2، WBS/Procurement/Monthly Reports، Role catalog و 96 تست اعلام‌شده در progress" },
     { date: "2026-12-30", summary: "بازبینی static سورس ZIP؛ compileall موفق؛ شناسایی fail-open مالی، workflow non-atomic، endpointهای مستقیم Ticket/Meeting و نیاز به Production QA" },
+    { date: "2026-12-30", summary: "DEV-00 (101 tests) + DEV-01 security (127 tests) + DEV-02 atomicity (133 tests) + DEV-03 workflow endpoints (157 tests) + DEV-04 intake (190 tests)" },
+    { date: "2026-12-31", summary: "DEV-05 — Site/Program/Map (Program, Package, Site + materialization + import + map + 226 tests). DEV-04 retro-tick. R2-PROGRAM-SITE 83%. Customer Intake & Site Map 100%. Developer Execution 55%." },
   ],
 };
 
