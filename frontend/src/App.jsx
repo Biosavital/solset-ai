@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { BrandingProvider } from './hooks/useBranding'
@@ -26,6 +27,17 @@ import MeetingsPage from './pages/MeetingsPage'
 import TicketDetailPage from './pages/TicketDetailPage'
 import Join from './pages/Join'
 import InquiryPage from './pages/InquiryPage'
+
+const SitesMapPage = lazy(() => import('./pages/SitesMapPage'))
+const ProgramsPage = lazy(() => import('./pages/ProgramsPage'))
+
+function PageLoading() {
+  return (
+    <div dir="rtl" className="p-8 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+      ?? ??? ????????...
+    </div>
+  )
+}
 
 function Protected() {
   const { user, loading } = useAuth()
@@ -78,6 +90,8 @@ export default function App() {
                 <Route path="/settings" element={guard('can_manage_roles', <Settings />)} />
                 <Route path="/projects" element={guard('can_view_all_projects', <Projects />)} />
                 <Route path="/projects/:code" element={guard('can_view_all_projects', <ProjectDetail />)} />
+                <Route path="/sites" element={guard('can_view_all_projects', <Suspense fallback={<PageLoading />}><SitesMapPage /></Suspense>)} />
+                <Route path="/programs" element={guard('can_view_all_projects', <Suspense fallback={<PageLoading />}><ProgramsPage /></Suspense>)} />
                 <Route path="/tickets" element={<TicketsPage />} />
                 <Route path="/tickets/:id" element={<TicketDetailPage />} />
                 <Route path="/clients" element={guard('can_invite_client', <ClientsPage />)} />

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  CalendarClock, FolderKanban, Handshake, History, LayoutDashboard, ListChecks,
-  LogOut, Menu, Moon, Settings, ShieldCheck, Sun, Ticket, TrendingUp, UserCircle,
+  CalendarClock, FolderKanban, Handshake, History, Layers, LayoutDashboard, ListChecks,
+  LogOut, MapPin, Menu, Moon, Settings, ShieldCheck, Sun, Ticket, TrendingUp, UserCircle,
   Users, X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -24,6 +24,8 @@ const ICONS = {
   roles: ShieldCheck,
   settings: Settings,
   audit: History,
+  sites: MapPin,
+  programs: Layers,
 }
 
 function BrandMark({ branding, size = 'md' }) {

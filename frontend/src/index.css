@@ -247,3 +247,92 @@ body {
   .focus\:border-blue-500:focus { border-color: var(--brand) !important; }
   .focus\:ring-red-500:focus { --tw-ring-color: var(--danger) !important; }
 }
+
+
+/* ---------------------------------------------------------------------------
+   DEV-05: Leaflet map, markers, clusters and popups
+--------------------------------------------------------------------------- */
+.site-marker-wrapper,
+.location-pin-wrapper,
+.sites-cluster-wrapper {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.site-marker-dot {
+  display: block;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.location-pin-dot {
+  position: relative;
+  display: block;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border-radius: 999px 999px 999px 4px;
+  transform: rotate(-45deg);
+  background: var(--brand-solid, #0f766e);
+  border: 3px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+.location-pin-dot::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.sites-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 3px solid #ffffff;
+  background: var(--brand-solid, #0f766e);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+}
+
+.leaflet-container {
+  font-family: inherit;
+}
+
+.site-popup {
+  direction: rtl;
+  min-width: 190px;
+  color: #1f2937;
+  font-size: 12px;
+}
+
+.site-popup-title {
+  margin-bottom: 6px;
+  color: #111827;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.site-popup-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+  color: #4b5563;
+}
+
+.site-popup-row b {
+  color: #111827;
+  font-weight: 600;
+}

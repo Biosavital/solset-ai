@@ -20,6 +20,8 @@ export const NAV_SECTIONS = [
     items: [
       { to: '/', label: 'داشبورد', icon: 'dashboard', end: true },
       { to: '/projects', label: 'پروژه‌ها', icon: 'projects', perm: 'can_view_all_projects' },
+      { to: '/sites', label: '???? ???????', icon: 'sites', perm: 'can_view_all_projects' },
+      { to: '/programs', label: '?????????', icon: 'programs', perm: 'can_view_all_projects' },
       { to: '/tickets', label: 'تیکت‌ها', icon: 'tickets' },
       { to: '/meetings', label: 'جلسات', icon: 'meetings' },
       { to: '/tasks', label: 'پیگیری‌های من', icon: 'tasks' },
