@@ -190,7 +190,7 @@ window.PROGRESS = {
     {
       id: "R0-SECURITY",
       name: "R0 — Security, Data Integrity & Production Foundation",
-      percent: 56,
+      percent: 61,
       status: "in-progress",
       verification: "R0-07 (payments fail-closed)، R0-09 (workflow tenant fail-closed + تست‌های consistency)، R0-14 (production guard) و R0-15 (restore rehearsal) پیاده و تست شدند؛ 127 تست پاس؛ باقی موارد Workflow/Ticket/Meeting/Document و QA Gate باز است.",
       items: [
@@ -209,7 +209,7 @@ window.PROGRESS = {
         { id: "R0-13", name: "تست‌های مثبت/منفی و cross-tenant برای همه transitionها", done: false },
         { id: "R0-14", name: "Production guard: DEBUG/SECRET/ALLOWED_HOSTS/PostgreSQL/HTTPS", done: true },
         { id: "R0-15", name: "Backup/restore واقعی و مستندشده", done: true },
-        { id: "R0-16", name: "Tenant relation consistency audit و تست", done: false },
+        { id: "R0-16", name: "Tenant relation consistency audit و تست", done: true },
         { id: "R0-17", name: "حذف .env و db.sqlite3 از archive و rotate secrets واقعی", done: false },
         { id: "R0-18", name: "اجرای کامل Backend/Frontend test و ثبت evidence", done: false },
       ],
@@ -467,8 +467,8 @@ window.PROGRESS = {
     {
       name: "Developer Execution & Beta Release", percent: 0, status: "todo", includeInOverall: true,
       items: [
-        { id: "DEV-00", name: "Repository baseline و ثبت خروجی واقعی تست‌های پایه", done: false },
-        { id: "DEV-01", name: "Security / Production Gate", done: false },
+        { id: "DEV-00", name: "Repository baseline و ثبت خروجی واقعی تست‌های پایه", done: true },
+        { id: "DEV-01", name: "Security / Production Gate", done: true },
         { id: "DEV-02", name: "Workflow atomicity و tenant fail-closed", done: false },
         { id: "DEV-03", name: "Ticket/Meeting/Document transition از Workflow", done: false },
         { id: "DEV-04", name: "CRM Intake foundation و تبدیل Inquiry به Lead", done: false },
