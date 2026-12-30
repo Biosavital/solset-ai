@@ -190,7 +190,7 @@ window.PROGRESS = {
     {
       id: "R0-SECURITY",
       name: "R0 — Security, Data Integrity & Production Foundation",
-      percent: 61,
+      percent: 67,
       status: "in-progress",
       verification: "R0-07 (payments fail-closed)، R0-09 (workflow tenant fail-closed + تست‌های consistency)، R0-14 (production guard) و R0-15 (restore rehearsal) پیاده و تست شدند؛ 127 تست پاس؛ باقی موارد Workflow/Ticket/Meeting/Document و QA Gate باز است.",
       items: [
@@ -201,7 +201,7 @@ window.PROGRESS = {
         { id: "R0-05", name: "Workflow و WorkflowLog عمومی و migrationهای seed/migrate موجود است", done: true },
         { id: "R0-06", name: "تست‌های امنیتی و Workflow در سورس موجودند؛ 96 تست در گزارش مالک اعلام شده", done: true },
         { id: "R0-07", name: "اصلاح fail-open در payments: role=None باید deny شود", done: true },
-        { id: "R0-08", name: "Workflow transition اتمیک با transaction.atomic و قفل رکورد", done: false },
+        { id: "R0-08", name: "Workflow transition اتمیک با transaction.atomic و قفل رکورد", done: true },
         { id: "R0-09", name: "Workflow tenant check در نبود tenant به‌صورت fail-closed", done: true },
         { id: "R0-10", name: "Ticket status فقط از Workflow service تغییر کند", done: false },
         { id: "R0-11", name: "Meeting respond فقط از Workflow service تغییر کند", done: false },
