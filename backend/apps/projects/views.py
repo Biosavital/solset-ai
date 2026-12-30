@@ -1,22 +1,30 @@
+import uuid
+from decimal import Decimal, InvalidOperation
+
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
-from rest_framework import viewsets
+from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.projects.models import (
     Project, Ticket, MeetingRequest, TicketMessage, Document,
+    Program, Package, Site,
 )
-from apps.projects.permissions import IsInternalUser
+from apps.projects.permissions import IsInternalUser, SiteAccessPermission
 from apps.projects.serializers import (
     ProjectSerializer, ProjectDetailSerializer,
     MilestoneSerializer, DocumentSerializer, PaymentSerializer,
     WorkflowLogSerializer, TicketSerializer, TicketMessageSerializer, MeetingRequestSerializer,
     ProcurementItemSerializer, ProgressSnapshotSerializer,
     TransitionInputSerializer, MeetingTransitionInputSerializer,
+    ProgramSerializer, PackageSerializer, SiteSerializer, SiteMapSerializer,
 )
+from apps.projects.services.sites import adopt_lead_sites
+from core.audit import log_audit
 from apps.workflow.services import (
     WorkflowError, transition, available_actions, next_state_preview,
 )
@@ -311,4 +319,357 @@ class DocumentViewSet(viewsets.ReadOnlyModelViewSet):
         return Response({
             "actions": available_actions(doc, request.user),
             "preview": next_state_preview(doc, request.user),
+        })
+
+# ===== DEV-05: Program / Package / Site API =====
+
+SCALE_BAND_RANGES = {
+    "micro": (None, Decimal("1000")),
+    "small": (Decimal("1000"), Decimal("5000")),
+    "medium": (Decimal("5000"), Decimal("30000")),
+    "large": (Decimal("30000"), None),
+}
+
+
+def _tenant_scoped(model_qs, user, tenant_field="tenant_id"):
+    if getattr(user, "is_superuser", False):
+        return model_qs
+    tenant_id = getattr(user, "tenant_id", None)
+    if not tenant_id:
+        return model_qs.none()
+    return model_qs.filter(**{tenant_field: tenant_id})
+
+
+def _decimal_param(value):
+    if value in (None, ""):
+        return None
+    try:
+        return Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return None
+
+
+def _filter_programs(qs, params):
+    project = params.get("project")
+    if project:
+        query = Q(project__code=project)
+        try:
+            query |= Q(project_id=uuid.UUID(str(project)))
+        except (ValueError, TypeError):
+            pass
+        qs = qs.filter(query)
+    status_filter = params.get("status")
+    if status_filter:
+        qs = qs.filter(status=status_filter)
+    lead = params.get("lead")
+    if lead and str(lead).isdigit():
+        qs = qs.filter(project__lead_id=int(lead))
+    search = (params.get("search") or "").strip()
+    if search:
+        qs = qs.filter(
+            Q(code__icontains=search)
+            | Q(name__icontains=search)
+            | Q(description__icontains=search)
+            | Q(project__code__icontains=search)
+            | Q(project__name__icontains=search)
+        )
+    return qs
+
+
+def _filter_sites(qs, params):
+    for field in ("province", "city", "status", "installation_type"):
+        value = params.get(field)
+        if value:
+            qs = qs.filter(**{field: value})
+    for field in ("program", "package", "lead"):
+        value = params.get(field)
+        if value:
+            if not str(value).isdigit():
+                return qs.none()
+            qs = qs.filter(**{f"{field}_id": int(value)})
+    project = params.get("project") or params.get("project_code")
+    if project:
+        query = Q(program__project__code=project)
+        try:
+            query |= Q(program__project_id=uuid.UUID(str(project)))
+        except (ValueError, TypeError):
+            pass
+        qs = qs.filter(query)
+    scale = (params.get("scale") or params.get("scale_band") or "").strip().lower()
+    if scale in SCALE_BAND_RANGES:
+        low, high = SCALE_BAND_RANGES[scale]
+        if low is not None:
+            qs = qs.filter(total_capacity_kw__gt=low)
+        if high is not None:
+            qs = qs.filter(total_capacity_kw__lte=high)
+    min_capacity = _decimal_param(
+        params.get("min_capacity") or params.get("capacity_min")
+    )
+    if min_capacity is not None:
+        qs = qs.filter(total_capacity_kw__gte=min_capacity)
+    max_capacity = _decimal_param(
+        params.get("max_capacity") or params.get("capacity_max")
+    )
+    if max_capacity is not None:
+        qs = qs.filter(total_capacity_kw__lte=max_capacity)
+    search = (params.get("search") or "").strip()
+    if search:
+        qs = qs.filter(
+            Q(code__icontains=search)
+            | Q(name__icontains=search)
+            | Q(province__icontains=search)
+            | Q(city__icontains=search)
+            | Q(address__icontains=search)
+            | Q(program__code__icontains=search)
+            | Q(program__name__icontains=search)
+            | Q(lead__title__icontains=search)
+        )
+    ordering = params.get("ordering")
+    allowed_ordering = {
+        "id", "-id", "name", "-name", "province", "-province",
+        "total_capacity_kw", "-total_capacity_kw",
+        "created_at", "-created_at", "updated_at", "-updated_at",
+    }
+    if ordering in allowed_ordering:
+        qs = qs.order_by(ordering)
+    return qs
+
+
+class ProgramViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
+    serializer_class = ProgramSerializer
+    permission_classes = [IsAuthenticated, SiteAccessPermission]
+
+    def get_queryset(self):
+        qs = Program.objects.all().select_related(
+            "tenant", "project", "project__lead", "created_by",
+        ).prefetch_related("packages", "sites")
+        qs = _tenant_scoped(qs, self.request.user)
+        if self.action == "list":
+            qs = _filter_programs(qs, self.request.query_params)
+        return qs
+
+    def perform_create(self, serializer):
+        obj = serializer.save()
+        log_audit(
+            request=self.request,
+            action="create",
+            model_name="Program",
+            object_id=obj.id,
+            object_code=obj.code,
+            classification="internal",
+            tenant=obj.tenant,
+            changes={
+                "name": obj.name,
+                "status": obj.status,
+                "project_id": str(obj.project_id),
+            },
+        )
+
+    def perform_update(self, serializer):
+        obj = serializer.save()
+        log_audit(
+            request=self.request,
+            action="update",
+            model_name="Program",
+            object_id=obj.id,
+            object_code=obj.code,
+            classification="internal",
+            tenant=obj.tenant,
+            changes={"name": obj.name, "status": obj.status},
+        )
+
+    @action(detail=True, methods=["post"], url_path="adopt-lead-sites")
+    def adopt_lead_sites(self, request, pk=None):
+        program = self.get_object()
+        result = adopt_lead_sites(program, actor=request.user, request=request)
+        fresh = Program.objects.select_related(
+            "tenant", "project", "project__lead", "created_by",
+        ).prefetch_related("packages", "sites").get(pk=program.pk)
+        return Response({
+            **result,
+            "program": ProgramSerializer(
+                fresh, context=self.get_serializer_context()
+            ).data,
+        })
+
+
+class PackageViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
+    serializer_class = PackageSerializer
+    permission_classes = [IsAuthenticated, SiteAccessPermission]
+
+    def get_queryset(self):
+        qs = Package.objects.all().select_related("program", "program__project")
+        qs = _tenant_scoped(qs, self.request.user, "program__tenant_id")
+        if self.action == "list":
+            params = self.request.query_params
+            program = params.get("program")
+            if program:
+                if not str(program).isdigit():
+                    return qs.none()
+                qs = qs.filter(program_id=int(program))
+            province = params.get("province")
+            if province:
+                qs = qs.filter(province=province)
+            search = (params.get("search") or "").strip()
+            if search:
+                qs = qs.filter(
+                    Q(name__icontains=search)
+                    | Q(province__icontains=search)
+                    | Q(program__code__icontains=search)
+                    | Q(program__name__icontains=search)
+                )
+        return qs
+
+    def perform_create(self, serializer):
+        obj = serializer.save()
+        log_audit(
+            request=self.request,
+            action="create",
+            model_name="Package",
+            object_id=obj.id,
+            object_code=obj.name,
+            classification="internal",
+            tenant=obj.program.tenant,
+            changes={
+                "program_id": obj.program_id,
+                "name": obj.name,
+                "province": obj.province,
+            },
+        )
+
+    def perform_update(self, serializer):
+        obj = serializer.save()
+        log_audit(
+            request=self.request,
+            action="update",
+            model_name="Package",
+            object_id=obj.id,
+            object_code=obj.name,
+            classification="internal",
+            tenant=obj.program.tenant,
+            changes={
+                "program_id": obj.program_id,
+                "name": obj.name,
+                "province": obj.province,
+            },
+        )
+
+
+class SiteViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
+    serializer_class = SiteSerializer
+    permission_classes = [IsAuthenticated, SiteAccessPermission]
+
+    def _base_queryset(self):
+        qs = Site.objects.all().select_related(
+            "tenant", "program", "program__project", "package",
+            "lead", "source_inquiry_site__inquiry", "created_by",
+        )
+        return _tenant_scoped(qs, self.request.user)
+
+    def get_queryset(self):
+        qs = self._base_queryset()
+        if self.action == "list":
+            qs = _filter_sites(qs, self.request.query_params)
+            if "ordering" not in self.request.query_params:
+                qs = qs.order_by("id")
+        return qs
+
+    def perform_create(self, serializer):
+        obj = serializer.save()
+        log_audit(
+            request=self.request,
+            action="create",
+            model_name="Site",
+            object_id=obj.id,
+            object_code=obj.code,
+            classification="confidential",
+            tenant=obj.tenant,
+            changes={
+                "program_id": obj.program_id,
+                "lead_id": obj.lead_id,
+                "province": obj.province,
+                "city": obj.city,
+                "total_capacity_kw": str(obj.total_capacity_kw),
+                "status": obj.status,
+            },
+        )
+
+    def perform_update(self, serializer):
+        obj = serializer.save()
+        log_audit(
+            request=self.request,
+            action="update",
+            model_name="Site",
+            object_id=obj.id,
+            object_code=obj.code,
+            classification="confidential",
+            tenant=obj.tenant,
+            changes={
+                "program_id": obj.program_id,
+                "lead_id": obj.lead_id,
+                "status": obj.status,
+                "total_capacity_kw": str(obj.total_capacity_kw),
+            },
+        )
+
+    @action(detail=False, methods=["get"], url_path="map")
+    def map(self, request):
+        qs = _filter_sites(self._base_queryset(), request.query_params)
+        sites = list(qs.order_by("id"))
+        mapped = [
+            site for site in sites
+            if site.latitude is not None and site.longitude is not None
+        ]
+        unmapped_count = len(sites) - len(mapped)
+        total_capacity = sum(
+            (site.total_capacity_kw or Decimal("0") for site in sites),
+            Decimal("0"),
+        )
+        total_units = sum(site.unit_count for site in sites)
+        province_totals = {}
+        for site in sites:
+            row = province_totals.setdefault(
+                site.province, {"province": site.province, "site_count": 0,
+                                "unit_count": 0, "total_capacity_kw": Decimal("0")}
+            )
+            row["site_count"] += 1
+            row["unit_count"] += site.unit_count
+            row["total_capacity_kw"] += site.total_capacity_kw or Decimal("0")
+        by_province = [
+            {**row, "total_capacity_kw": f"{row['total_capacity_kw'].quantize(Decimal('0.01'))}"}
+            for row in sorted(
+                province_totals.values(),
+                key=lambda item: (-item["total_capacity_kw"], item["province"]),
+            )
+        ]
+        by_status = {choice: 0 for choice, _label in Site.Status.choices}
+        for site in sites:
+            by_status[site.status] = by_status.get(site.status, 0) + 1
+        return Response({
+            "count": len(mapped),
+            "unmapped_count": unmapped_count,
+            "total_count": len(sites),
+            "total_capacity_kw": f"{total_capacity.quantize(Decimal('0.01'))}",
+            "total_units": total_units,
+            "features": SiteMapSerializer(mapped, many=True).data,
+            "by_province": by_province,
+            "by_status": by_status,
         })

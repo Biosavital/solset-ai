@@ -85,3 +85,34 @@ class CanManageProject(BasePermission):
         if role_of(u) == "client":
             return False
         return obj.tenant_id == u.tenant_id
+
+
+class SiteAccessPermission(BasePermission):
+    """DEV-05: tenant-scoped Program/Package/Site/Map access.
+
+    - Read (list/retrieve/map): ``can_view_all_projects`` for internal roles.
+    - Write (create/update/custom actions): ``can_create_project`` or
+      ``can_edit_project``.
+    - Superuser allowed; missing tenant/role or portal ``client`` denied.
+    """
+
+    READ_ACTIONS = {"list", "retrieve", "map"}
+
+    def has_permission(self, request, view):
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return False
+        if user.is_superuser:
+            return True
+        if not getattr(user, "tenant_id", None):
+            return False
+        role = getattr(user, "role", None)
+        if role is None or getattr(role, "code", None) == "client":
+            return False
+        action = getattr(view, "action", None)
+        if action in self.READ_ACTIONS:
+            return bool(getattr(role, "can_view_all_projects", False))
+        return bool(
+            getattr(role, "can_create_project", False)
+            or getattr(role, "can_edit_project", False)
+        )

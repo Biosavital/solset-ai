@@ -23,6 +23,7 @@ from apps.crm.serializers import (
     InquiryConvertSerializer,
 )
 from apps.crm.throttles import PublicInquiryThrottle
+from apps.projects.services.sites import materialize_inquiry_sites
 from core.audit import log_audit
 from core.models import Tenant
 from core.plans import enforce_lead_limit
@@ -346,6 +347,7 @@ class PublicInquiryViewSet(
                         "created": False,
                         "inquiry": PublicInquiryDetailSerializer(inquiry).data,
                         "lead": LeadSerializer(lead).data,
+                        "sites_created": 0,
                     },
                     status=status.HTTP_200_OK,
                 )
@@ -405,6 +407,9 @@ class PublicInquiryViewSet(
                     "inquiry_status": inquiry.status,
                 },
             )
+            materialized = materialize_inquiry_sites(
+                inquiry, lead, actor=request.user, request=request,
+            )
 
         inquiry = self.get_queryset().get(pk=inquiry.pk)
         return Response(
@@ -412,6 +417,7 @@ class PublicInquiryViewSet(
                 "created": True,
                 "inquiry": PublicInquiryDetailSerializer(inquiry).data,
                 "lead": LeadSerializer(lead).data,
+                "sites_created": materialized["created"],
             },
             status=status.HTTP_201_CREATED,
         )

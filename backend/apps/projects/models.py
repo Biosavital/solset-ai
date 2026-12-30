@@ -1,6 +1,10 @@
+import secrets
 import uuid
+from decimal import Decimal
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
 
 
@@ -393,3 +397,271 @@ class ProgressSnapshot(models.Model):
     @property
     def overall_progress(self) -> int:
         return (self.e_progress + self.p_progress + self.c_progress + self.f_progress) // 4
+
+
+# ===== DEV-05: Program / Package (Province Group) / Site =====
+
+SITE_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def _generate_scoped_code(model, tenant_id, prefix):
+    for _ in range(10):
+        suffix = "".join(secrets.choice(SITE_CODE_ALPHABET) for _ in range(8))
+        code = f"{prefix}-{suffix}"
+        if not model.objects.filter(tenant_id=tenant_id, code=code).exists():
+            return code
+    return f"{prefix}-{uuid.uuid4().hex[:10].upper()}"
+
+
+class Program(models.Model):
+    """Project-level mother grouping for multi-site delivery (post-contract)."""
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        ACTIVE = "active", "Active"
+        ON_HOLD = "on_hold", "On Hold"
+        COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    tenant = models.ForeignKey(
+        "core.Tenant", on_delete=models.CASCADE, related_name="programs",
+    )
+    project = models.ForeignKey(
+        Project, on_delete=models.CASCADE, related_name="programs",
+    )
+    code = models.CharField(max_length=32, blank=True, default="")
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default="")
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.DRAFT,
+        db_index=True,
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="created_programs",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "code"], name="uniq_program_code_per_tenant",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["tenant", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.code or 'PROGRAM'} — {self.name}"
+
+    def clean(self):
+        super().clean()
+        if self.project_id and self.tenant_id:
+            if self.project.tenant_id != self.tenant_id:
+                raise ValidationError({
+                    "project": "پروژه برنامه باید متعلق به همان فضای کاری باشد.",
+                })
+
+    def save(self, *args, **kwargs):
+        if not self.code:
+            tenant_code = "PRJ"
+            if self.tenant_id:
+                from core.models import Tenant
+                tc = Tenant.objects.filter(pk=self.tenant_id).values_list(
+                    "code", flat=True
+                ).first()
+                if tc:
+                    tenant_code = tc
+            self.code = _generate_scoped_code(type(self), self.tenant_id, f"{tenant_code}-PR")
+        super().save(*args, **kwargs)
+
+
+class Package(models.Model):
+    """Province Group / delivery package that groups sites inside a Program."""
+
+    program = models.ForeignKey(
+        Program, on_delete=models.CASCADE, related_name="packages",
+    )
+    name = models.CharField(max_length=200)
+    province = models.CharField(max_length=100, blank=True, default="")
+    description = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["program", "name"], name="uniq_package_name_per_program",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.program.code} :: {self.name}"
+
+
+class Site(models.Model):
+    """Canonical physical solar site (single location with independent capacity)."""
+
+    class InstallationType(models.TextChoices):
+        GROUND = "ground", "زمینی"
+        ROOF = "roof", "پشت‌بام"
+        OTHER = "other", "سایر"
+
+    class Status(models.TextChoices):
+        PLANNED = "planned", "برنامه‌ریزی‌شده"
+        ACTIVE = "active", "فعال"
+        COMPLETED = "completed", "تکمیل‌شده"
+        ON_HOLD = "on_hold", "متوقف"
+        CANCELLED = "cancelled", "لغوشده"
+
+    SCALE_BANDS = (
+        ("micro", "خرد (≤1 MW)"),
+        ("small", "کوچک (بیش از 1 تا 5 MW)"),
+        ("medium", "متوسط (بیش از 5 تا 30 MW)"),
+        ("large", "بزرگ (بیش از 30 MW)"),
+    )
+
+    tenant = models.ForeignKey(
+        "core.Tenant", on_delete=models.CASCADE, related_name="sites",
+    )
+    program = models.ForeignKey(
+        Program, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="sites",
+    )
+    package = models.ForeignKey(
+        Package, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="sites",
+    )
+    # Pre-contract opportunity link (Lead-only sites are allowed by ADR-023).
+    lead = models.ForeignKey(
+        "crm.Lead", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="sites",
+    )
+    source_inquiry_site = models.OneToOneField(
+        "crm.InquirySite", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="canonical_site",
+    )
+    code = models.CharField(max_length=32, blank=True, default="")
+    name = models.CharField(max_length=200, blank=True, default="")
+    province = models.CharField(max_length=100)
+    city = models.CharField(max_length=100)
+    address = models.CharField(max_length=300, blank=True, default="")
+    latitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True,
+    )
+    longitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True,
+    )
+    unit_count = models.PositiveIntegerField(
+        default=1, validators=[MinValueValidator(1)],
+    )
+    capacity_per_unit_kw = models.DecimalField(
+        max_digits=12, decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    total_capacity_kw = models.DecimalField(
+        max_digits=14, decimal_places=2, default=Decimal("0.00"),
+    )
+    installation_type = models.CharField(
+        max_length=16, choices=InstallationType.choices,
+        blank=True, default="",
+    )
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.PLANNED,
+        db_index=True,
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="created_sites",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "code"], name="uniq_site_code_per_tenant",
+            ),
+            models.CheckConstraint(
+                check=models.Q(lead__isnull=False) | models.Q(program__isnull=False),
+                name="site_requires_lead_or_program",
+            ),
+            models.CheckConstraint(
+                check=models.Q(latitude__isnull=True)
+                | models.Q(latitude__gte=-90, latitude__lte=90),
+                name="site_latitude_range",
+            ),
+            models.CheckConstraint(
+                check=models.Q(longitude__isnull=True)
+                | models.Q(longitude__gte=-180, longitude__lte=180),
+                name="site_longitude_range",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["tenant", "status"]),
+            models.Index(fields=["tenant", "province"]),
+            models.Index(fields=["program", "status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.code or 'SITE'} — {self.name or self.province}"
+
+    @property
+    def scale_band(self):
+        capacity = self.total_capacity_kw or Decimal("0")
+        if capacity <= Decimal("1000"):
+            return "micro"
+        if capacity <= Decimal("5000"):
+            return "small"
+        if capacity <= Decimal("30000"):
+            return "medium"
+        return "large"
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if (self.latitude is None) != (self.longitude is None):
+            errors["latitude"] = "عرض و طول جغرافیایی باید با هم ثبت شوند."
+        if self.latitude is not None and not (Decimal("-90") <= self.latitude <= Decimal("90")):
+            errors["latitude"] = "عرض جغرافیایی باید بین -90 و 90 باشد."
+        if self.longitude is not None and not (Decimal("-180") <= self.longitude <= Decimal("180")):
+            errors["longitude"] = "طول جغرافیایی باید بین -180 و 180 باشد."
+        if self.program_id and self.tenant_id:
+            if self.program.tenant_id != self.tenant_id:
+                errors["program"] = "برنامه باید متعلق به همان فضای کاری سایت باشد."
+        if self.lead_id and self.tenant_id:
+            if self.lead.tenant_id != self.tenant_id:
+                errors["lead"] = "سرنخ باید متعلق به همان فضای کاری سایت باشد."
+        if self.package_id:
+            if not self.program_id:
+                errors["package"] = "بسته باید به یک برنامه متصل باشد."
+            elif self.package.program_id != self.program_id:
+                errors["package"] = "بسته باید متعلق به همان برنامه سایت باشد."
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        if not self.tenant_id and self.program_id:
+            self.tenant_id = self.program.tenant_id
+        if not self.code:
+            tenant_code = "PRJ"
+            if self.tenant_id:
+                from core.models import Tenant
+                tc = Tenant.objects.filter(pk=self.tenant_id).values_list(
+                    "code", flat=True
+                ).first()
+                if tc:
+                    tenant_code = tc
+            self.code = _generate_scoped_code(type(self), self.tenant_id, f"{tenant_code}-ST")
+        if not self.name:
+            self.name = f"{self.province} / {self.city}".strip(" /")
+        if self.capacity_per_unit_kw is not None and self.unit_count:
+            self.total_capacity_kw = (
+                Decimal(self.capacity_per_unit_kw) * int(self.unit_count)
+            ).quantize(Decimal("0.01"))
+        super().save(*args, **kwargs)

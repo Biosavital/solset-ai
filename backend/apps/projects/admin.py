@@ -127,3 +127,45 @@ class ProgressSnapshotAdmin(admin.ModelAdmin):
     )
     list_filter = ("project",)
     search_fields = ("narrative", "project__code")
+
+
+class PackageInline(admin.TabularInline):
+    model = models.Package
+    extra = 0
+    fields = ("name", "province", "description")
+
+
+class SiteInline(admin.TabularInline):
+    model = models.Site
+    extra = 0
+    fields = (
+        "code", "name", "province", "city", "latitude", "longitude",
+        "unit_count", "capacity_per_unit_kw", "status",
+    )
+    readonly_fields = ("code",)
+
+
+@admin.register(models.Program)
+class ProgramAdmin(admin.ModelAdmin):
+    list_display = ("code", "name", "project", "status", "created_at")
+    list_filter = ("status", "tenant")
+    search_fields = ("code", "name", "project__code", "project__name")
+    readonly_fields = ("code", "created_at", "updated_at")
+    inlines = [PackageInline, SiteInline]
+
+
+@admin.register(models.Package)
+class PackageAdmin(admin.ModelAdmin):
+    list_display = ("name", "program", "province", "created_at")
+    search_fields = ("name", "province", "program__code")
+
+
+@admin.register(models.Site)
+class SiteAdmin(admin.ModelAdmin):
+    list_display = (
+        "code", "name", "province", "city", "program", "lead",
+        "total_capacity_kw", "unit_count", "status",
+    )
+    list_filter = ("status", "installation_type", "tenant", "province")
+    search_fields = ("code", "name", "province", "city", "program__code")
+    readonly_fields = ("code", "total_capacity_kw", "created_at", "updated_at")
