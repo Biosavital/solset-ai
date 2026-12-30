@@ -15,8 +15,8 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
-# Paths
-ROOT = Path(r"D:\solset-ir\source")
+# Paths (derived from this script's location so backups work from any checkout)
+ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
 BACKUPS = ROOT / "_backups"
@@ -99,7 +99,7 @@ print("[4/5] Source code (excl. venv, node_modules, __pycache__)")
 EXCLUDE_DIRS = {
     "venv", ".venv", "node_modules", "__pycache__", ".git",
     "dist", "build", ".vite", "staticfiles",
-    "_backups",
+    "_backups", "_restore_test",
 }
 
 def should_skip(path_parts):

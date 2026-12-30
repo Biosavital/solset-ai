@@ -52,8 +52,6 @@ pnpm-debug.log*
 *.tmp
 PASSWORDS.md
 
-# Backups (never commit)
+# Backups & restore rehearsal targets (never commit)
 _backups/
-
-# Backups (never commit)
-_backups/
+_restore_test/
