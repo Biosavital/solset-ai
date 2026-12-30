@@ -190,7 +190,7 @@ window.PROGRESS = {
     {
       id: "R0-SECURITY",
       name: "R0 — Security, Data Integrity & Production Foundation",
-      percent: 89,
+      percent: 94,
       status: "in-progress",
       verification: "R0-07 (payments fail-closed)، R0-09 (workflow tenant fail-closed + تست‌های consistency)، R0-14 (production guard) و R0-15 (restore rehearsal) پیاده و تست شدند؛ 127 تست پاس؛ باقی موارد Workflow/Ticket/Meeting/Document و QA Gate باز است.",
       items: [
@@ -211,7 +211,7 @@ window.PROGRESS = {
         { id: "R0-15", name: "Backup/restore واقعی و مستندشده", done: true },
         { id: "R0-16", name: "Tenant relation consistency audit و تست", done: true },
         { id: "R0-17", name: "حذف .env و db.sqlite3 از archive و rotate secrets واقعی", done: false },
-        { id: "R0-18", name: "اجرای کامل Backend/Frontend test و ثبت evidence", done: false },
+        { id: "R0-18", name: "اجرای کامل Backend/Frontend test و ثبت evidence", done: true },
       ],
       next: "ادامه: R0-08 و R0-10 تا R0-13؛ سپس R0-16 تا R0-18 و QA Gate.",
     },
