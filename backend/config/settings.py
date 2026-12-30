@@ -1,27 +1,47 @@
 from pathlib import Path
 from datetime import timedelta
-import os
+from django.core.exceptions import ImproperlyConfigured
 from decouple import config, Csv
 import dj_database_url
 
+from config.env_guard import (
+    DEV_FALLBACK_SECRET_KEY,
+    INSECURE_SECRET_KEYS,
+    validate_environment,
+    validate_production_settings,
+)
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DEBUG = config('DEBUG', default=False, cast=bool)
-SECRET_KEY = config('SECRET_KEY', default='')
+ENVIRONMENT = validate_environment(config('ENVIRONMENT', default='development'))
 
-if not SECRET_KEY:
+DEBUG = config('DEBUG', default=False, cast=bool)
+SECRET_KEY = config('SECRET_KEY', default='').strip()
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
+DATABASE_URL = config('DATABASE_URL', default='').strip()
+
+if ENVIRONMENT == 'production':
+    # R0-14: fail fast on unsafe production configuration (DEBUG, real
+    # SECRET_KEY, PostgreSQL DATABASE_URL, non-local ALLOWED_HOSTS) and turn
+    # on HTTPS hardening flags.
+    globals().update(validate_production_settings(
+        debug=DEBUG,
+        secret_key=SECRET_KEY,
+        database_url=DATABASE_URL,
+        allowed_hosts=ALLOWED_HOSTS,
+    ))
+elif not SECRET_KEY:
     if DEBUG:
-        SECRET_KEY = 'dev-only-insecure-key-change-me-please-50-chars-min-xxxxxxxxxxx'
+        SECRET_KEY = DEV_FALLBACK_SECRET_KEY
     else:
-        from django.core.exceptions import ImproperlyConfigured
         raise ImproperlyConfigured(
             'SECRET_KEY environment variable must be set when DEBUG=False'
         )
+elif not DEBUG and SECRET_KEY in INSECURE_SECRET_KEYS:
+    raise ImproperlyConfigured(
+        'SECRET_KEY ناامن است؛ در حالت DEBUG=False حتماً SECRET_KEY واقعی تنظیم کنید.'
+    )
 
-_INSECURE_SECRET_KEYS = {'dev-insecure-key-change-in-prod', 'change-me-in-production'}
-if not DEBUG and SECRET_KEY in _INSECURE_SECRET_KEYS:
-    raise RuntimeError('SECRET_KEY ناامن است؛ در حالت DEBUG=False حتماً SECRET_KEY واقعی تنظیم کنید.')
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
 CSRF_TRUSTED_ORIGINS = config(
     'CSRF_TRUSTED_ORIGINS',
     default='http://localhost,http://127.0.0.1',
@@ -84,8 +104,7 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 # اگر DATABASE_URL هست (روی Render) → Postgres
-# وگرنه → SQLite لوکال
-DATABASE_URL = os.environ.get('DATABASE_URL')
+# وگرنه → SQLite لوکال (در ENVIRONMENT=production اجباری است، R0-14)
 if DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.config(default=DATABASE_URL, conn_max_age=600)
