@@ -104,7 +104,9 @@ class ProjectViewSet(viewsets.ReadOnlyModelViewSet):
         project = self.get_object()
         user = request.user
         role = getattr(user, "role", None)
-        if not (getattr(user, "is_superuser", False) or role is None or getattr(role, "can_view_all_money", False)):
+        # Fail-closed: only superuser or an explicit can_view_all_money flag.
+        # Missing role / missing flag must never grant access.
+        if not (getattr(user, "is_superuser", False) or bool(getattr(role, "can_view_all_money", False))):
             return Response({"detail": "دسترسی کافی برای مشاهده اطلاعات مالی ندارید."}, status=403)
         return Response(PaymentSerializer(project.payments.all(), many=True).data)
 
