@@ -190,7 +190,7 @@ window.PROGRESS = {
     {
       id: "R0-SECURITY",
       name: "R0 — Security, Data Integrity & Production Foundation",
-      percent: 67,
+      percent: 89,
       status: "in-progress",
       verification: "R0-07 (payments fail-closed)، R0-09 (workflow tenant fail-closed + تست‌های consistency)، R0-14 (production guard) و R0-15 (restore rehearsal) پیاده و تست شدند؛ 127 تست پاس؛ باقی موارد Workflow/Ticket/Meeting/Document و QA Gate باز است.",
       items: [
@@ -203,10 +203,10 @@ window.PROGRESS = {
         { id: "R0-07", name: "اصلاح fail-open در payments: role=None باید deny شود", done: true },
         { id: "R0-08", name: "Workflow transition اتمیک با transaction.atomic و قفل رکورد", done: true },
         { id: "R0-09", name: "Workflow tenant check در نبود tenant به‌صورت fail-closed", done: true },
-        { id: "R0-10", name: "Ticket status فقط از Workflow service تغییر کند", done: false },
-        { id: "R0-11", name: "Meeting respond فقط از Workflow service تغییر کند", done: false },
-        { id: "R0-12", name: "Document status choices/migration/transition endpoint", done: false },
-        { id: "R0-13", name: "تست‌های مثبت/منفی و cross-tenant برای همه transitionها", done: false },
+        { id: "R0-10", name: "Ticket status فقط از Workflow service تغییر کند", done: true },
+        { id: "R0-11", name: "Meeting respond فقط از Workflow service تغییر کند", done: true },
+        { id: "R0-12", name: "Document status choices/migration/transition endpoint", done: true },
+        { id: "R0-13", name: "تست‌های مثبت/منفی و cross-tenant برای همه transitionها", done: true },
         { id: "R0-14", name: "Production guard: DEBUG/SECRET/ALLOWED_HOSTS/PostgreSQL/HTTPS", done: true },
         { id: "R0-15", name: "Backup/restore واقعی و مستندشده", done: true },
         { id: "R0-16", name: "Tenant relation consistency audit و تست", done: true },
