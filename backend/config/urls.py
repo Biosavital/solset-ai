@@ -20,6 +20,7 @@ urlpatterns = [
 
     # CRM API
     path('api/crm/', include('apps.crm.urls')),
+    path('api/public/', include('apps.crm.public_urls')),
     path('api/', include('apps.projects.urls')),
     path('api/portal/', include('apps.projects.portal_urls')),
 

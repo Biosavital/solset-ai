@@ -180,3 +180,15 @@ CORS_ALLOWED_ORIGINS = config(
     cast=Csv(),
 )
 CORS_ALLOW_CREDENTIALS = True
+
+# Public inquiry intake (DEV-04)
+# Beta is single-organization: public inquiries are assigned to this tenant.
+# Empty value fails closed (HTTP 503) until explicitly configured.
+PUBLIC_INQUIRY_TENANT_CODE = config('PUBLIC_INQUIRY_TENANT_CODE', default='').strip()
+PUBLIC_INQUIRY_CONSENT_VERSION = config('PUBLIC_INQUIRY_CONSENT_VERSION', default='v1.0')
+PUBLIC_INQUIRY_PRIVACY_URL = config('PUBLIC_INQUIRY_PRIVACY_URL', default='')
+PUBLIC_INQUIRY_THROTTLE_COUNT = config('PUBLIC_INQUIRY_THROTTLE_COUNT', default=5, cast=int)
+PUBLIC_INQUIRY_THROTTLE_WINDOW_SECONDS = config(
+    'PUBLIC_INQUIRY_THROTTLE_WINDOW_SECONDS', default=3600, cast=int,
+)
+PUBLIC_INQUIRY_TRUST_XFF = config('PUBLIC_INQUIRY_TRUST_XFF', default=False, cast=bool)
