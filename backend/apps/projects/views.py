@@ -175,29 +175,33 @@ class TicketViewSet(viewsets.ReadOnlyModelViewSet):
         if source_filter:
             qs = qs.filter(source=source_filter)
         return qs
-
+       
     @action(detail=True, methods=["post"])
-    def messages(self, request, pk=None):
+    def transition(self, request, pk=None):
         ticket = self.get_object()
-        body = (request.data.get("body") or "").strip()
-        if not body:
-            return Response({"detail": "body required"}, status=400)
-        msg = TicketMessage.objects.create(
-            ticket=ticket,
-            author=request.user,
-            body=body,
-        )
-        return Response(TicketMessageSerializer(msg).data, status=201)
+        ser = TransitionInputSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            log = transition(
+                ticket,
+                ser.validated_data["action"],
+                actor=request.user,
+                reason=ser.validated_data.get("reason", ""),
+            )
+        except WorkflowError as e:
+            return Response({"detail": str(e)}, status=400)
+        return Response({
+            "log": WorkflowLogSerializer(log).data,
+            "ticket": TicketSerializer(ticket).data,
+        })
 
-    @action(detail=True, methods=["post"], url_path="set-status")
-    def set_status(self, request, pk=None):
+    @action(detail=True, methods=["get"], url_path="available-actions")
+    def available_actions_view(self, request, pk=None):
         ticket = self.get_object()
-        new_status = request.data.get("status")
-        if new_status not in dict(Ticket.Status.choices):
-            return Response({"detail": "invalid status"}, status=400)
-        ticket.status = new_status
-        ticket.save(update_fields=["status", "updated_at"])
-        return Response(TicketSerializer(ticket).data)
+        return Response({
+            "actions": available_actions(ticket, request.user),
+            "preview": next_state_preview(ticket, request.user),
+        })
 
 class MeetingRequestViewSet(viewsets.ReadOnlyModelViewSet):
     """List all meeting requests (internal only) + respond."""
