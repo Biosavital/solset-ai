@@ -9,7 +9,7 @@
 window.PROGRESS = {
   project: "Solset-IR",
   updated: "2026-12-31",
-  phase: "DEV-06 complete — Qualification rules, assessments, SLA & funnel (276 tests)",
+  phase: "DEV-07a complete — Engineering assessments, versioned reports & attachments (299 tests); DEV-07b Commercial deferred",
   overallPercent: 0,
   scopeNote: "درصد کلی از روی کارهای این برنامه محاسبه می‌شود؛ وجود کد با تأیید QA یکسان نیست. مواردی که فقط در گزارش قبلی اعلام شده‌اند، تا اجرای مستقل تست و مشاهده شواهد، Accepted محسوب نمی‌شوند.",
 
@@ -263,19 +263,19 @@ window.PROGRESS = {
     {
       id: "R2-ENGINEERING",
       name: "R2 — Engineering Assessment & Report",
-      percent: 0,
-      status: "todo",
-      verification: "محاسبات مهندسی خودکار در سورس فعلی وجود ندارد؛ در Beta محاسبات دستی و خروجی کنترل‌شده هدف است.",
+      percent: 100,
+      status: "done",
+      verification: "DEV-07a تکمیل شد — EngineeringAssessment با لنگرهای درخواست/سرنخ/پروژه + چک‌لیست/ورودی/فرضیات + EngineeringReportVersion با چرخه draft→pending→approved/rejected→published/superseded + پیوست اختصاصی + تأیید/انتشار دستی و ممیزی‌شده + ارجاع + API و UI + ADR-025. 23 تست جدید (6 model + 17 API) و مجموع 299 تست پاس؛ lint 0 errors و build موفق. DEV-07b (Commercial: Proposal/Contract) موکول به پس از تأیید DEV-07a.",
       items: [
-        { id: "ENG-01", name: "EngineeringAssessment متصل به Opportunity/Site/Version", done: false },
-        { id: "ENG-02", name: "چک‌لیست اطلاعات فنی و آمادگی اتصال/مالکیت/مجوز", done: false },
-        { id: "ENG-03", name: "ثبت فرضیات، ورودی‌ها، مهندس مسئول و تأییدکننده", done: false },
-        { id: "ENG-04", name: "آپلود نقشه، عکس، مدارک و کنترل دسترسی", done: false },
-        { id: "ENG-05", name: "قالب گزارش فنی PDF/نسخه‌بندی و انتشار", done: false },
-        { id: "ENG-06", name: "عدم صدور تصمیم مهندسی یا تضمین تولید بدون تأیید مهندس", done: false },
-        { id: "ENG-07", name: "ارجاع موارد خارج از قاعده به مهندس ارشد", done: false },
+        { id: "ENG-01", name: "EngineeringAssessment متصل به Opportunity/Site/Version", done: true },
+        { id: "ENG-02", name: "چک‌لیست اطلاعات فنی و آمادگی اتصال/مالکیت/مجوز", done: true },
+        { id: "ENG-03", name: "ثبت فرضیات، ورودی‌ها، مهندس مسئول و تأییدکننده", done: true },
+        { id: "ENG-04", name: "آپلود نقشه، عکس، مدارک و کنترل دسترسی", done: true },
+        { id: "ENG-05", name: "قالب گزارش فنی PDF/نسخه‌بندی و انتشار", done: true },
+        { id: "ENG-06", name: "عدم صدور تصمیم مهندسی یا تضمین تولید بدون تأیید مهندس", done: true },
+        { id: "ENG-07", name: "ارجاع موارد خارج از قاعده به مهندس ارشد", done: true },
       ],
-      next: "Beta: مدیریت ارزیابی و گزارش دستی؛ شبیه‌سازی پیشرفته به بعد از Beta موکول شود.",
+      next: "DEV-07b — Commercial (Proposal/Contract) پس از تأیید DEV-07a؛ سپس DEV-08 (Lead→Project و Delivery).",
     },
     {
       id: "R2-COMMERCIAL-FINANCE",
@@ -474,10 +474,10 @@ window.PROGRESS = {
     {
       id: "DEVELOPER-EXECUTION",
       name: "Developer Execution & Beta Release",
-      percent: 64,
+      percent: 67,
       status: "in-progress",
       includeInOverall: true,
-      verification: "DEV-00..06 کامل — 7/11. DEV-07..10 مانده. DEV-04 retro-ticked در DEV-05 update؛ DEV-06 شامل موتور قواعد، APIها، مهاجرت‌های برگشت‌پذیر 0010/0011 و UI ارزیابی/قیف (276 tests، lint 0 errors، build موفق).",
+      verification: "DEV-00..06 + DEV-07a کامل — 8/12. DEV-07b (Commercial: Proposal/Contract)، DEV-08..10 مانده. DEV-07a شامل EngineeringAssessment، گزارش نسخه‌دار با تأیید/انتشار دستی، پیوست، ارجاع، API/UI، مهاجرت برگشت‌پذیر 0001 و 23 تست جدید (299 tests، lint 0 errors، build موفق) است.",
       items: [
         { id: "DEV-00", name: "Repository baseline و ثبت خروجی واقعی تست‌های پایه", done: true },
         { id: "DEV-01", name: "Security / Production Gate", done: true },
@@ -486,12 +486,13 @@ window.PROGRESS = {
         { id: "DEV-04", name: "CRM Intake foundation و تبدیل Inquiry به Lead", done: true },
         { id: "DEV-05", name: "Program/Site/Package/Map", done: true },
         { id: "DEV-06", name: "Qualification سه‌خروجی و rules versioning", done: true },
-        { id: "DEV-07", name: "Engineering / Proposal / Contract حداقل Beta", done: false },
+        { id: "DEV-07a", name: "Engineering — ارزیابی مهندسی، گزارش نسخه‌دار و پیوست‌ها (Beta)", done: true },
+        { id: "DEV-07b", name: "Commercial — Proposal و Contract حداقل Beta", done: false },
         { id: "DEV-08", name: "Lead-to-Project idempotent و Delivery", done: false },
         { id: "DEV-09", name: "Management Dashboard و Client Portal Beta", done: false },
         { id: "DEV-10", name: "QA، UAT، Backup/Restore و Beta Go/No-Go", done: false },
       ],
-      next: "DEV-07 — Engineering / Proposal / Contract حداقل Beta؛ بعدش DEV-08 (Lead→Project و Delivery).",
+      next: "DEV-07b — Commercial (Proposal/Contract) پس از تأیید DEV-07a؛ سپس DEV-08 (Lead→Project و Delivery).",
     },
   ],
 
@@ -526,6 +527,7 @@ window.PROGRESS = {
     { date: "2026-12-30", summary: "DEV-00 (101 tests) + DEV-01 security (127 tests) + DEV-02 atomicity (133 tests) + DEV-03 workflow endpoints (157 tests) + DEV-04 intake (190 tests)" },
     { date: "2026-12-31", summary: "DEV-05 — Site/Program/Map (Program, Package, Site + materialization + import + map + 226 tests). DEV-04 retro-tick. R2-PROGRAM-SITE 83%. Customer Intake & Site Map 100%. Developer Execution 55%." },
     { date: "2026-12-31", summary: "DEV-06 — Qualification Rules (CRM-09..14): QualificationRuleSet/QualificationAssessment + rule engine (eligibility gates, priority/complexity, fast/detailed track, awaiting info, owner/SLA/overdue) + funnels + API + assessments/triage UI + InquiryFunnel widget + migrations 0010/0011 reversible + 50 new tests (276 total). R1-CRM 93% (14/15). Developer Execution 64% (7/11)." },
+    { date: "2026-12-31", summary: "DEV-07a — Engineering: EngineeringAssessment + EngineeringReportVersion + EngineeringAttachment + lifecycle services (submit/approve/reject/publish/supersede/escalate) + authenticated downloads + member picker + migration 0001 reversible + 23 new tests (299 total) + EngineeringPage/Detail/Print view + nav + linked panels in Inquiry/Lead detail + ADR-025. R2-ENGINEERING 100% (7/7). Developer Execution 67% (8/12; DEV-07b Commercial pending). Overall 49%." },
   ],
 };
 
