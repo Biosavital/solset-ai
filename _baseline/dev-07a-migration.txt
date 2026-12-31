@@ -1,0 +1,34 @@
+=== migrate engineering zero (initial) ===
+Operations to perform:
+  Unapply all migrations: engineering
+Running migrations:
+  No migrations to apply.
+
+=== apply: migrate engineering 0001 ===
+Operations to perform:
+  Target specific migration: 0001_initial, from engineering
+Running migrations:
+  Applying engineering.0001_initial... OK
+
+=== reverse: migrate engineering zero ===
+Operations to perform:
+  Unapply all migrations: engineering
+Running migrations:
+  Rendering model states... DONE
+  Unapplying engineering.0001_initial... OK
+
+=== re-apply: migrate engineering 0001 ===
+Operations to perform:
+  Target specific migration: 0001_initial, from engineering
+Running migrations:
+  Applying engineering.0001_initial... OK
+
+=== showmigrations engineering ===
+engineering
+ [X] 0001_initial
+
+=== check ===
+System check identified no issues (0 silenced).
+
+=== makemigrations --check --dry-run ===
+No changes detected

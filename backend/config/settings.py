@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     'apps.crm',
     'apps.projects',
     'apps.workflow',
+    'apps.engineering',
 ]
 
 MIDDLEWARE = [
