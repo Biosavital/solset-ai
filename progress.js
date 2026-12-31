@@ -9,7 +9,7 @@
 window.PROGRESS = {
   project: "Solset-IR",
   updated: "2026-12-31",
-  phase: "DEV-05 complete — Site/Program/Map + materialization + frontend map (226 tests)",
+  phase: "DEV-06 complete — Qualification rules, assessments, SLA & funnel (276 tests)",
   overallPercent: 0,
   scopeNote: "درصد کلی از روی کارهای این برنامه محاسبه می‌شود؛ وجود کد با تأیید QA یکسان نیست. مواردی که فقط در گزارش قبلی اعلام شده‌اند، تا اجرای مستقل تست و مشاهده شواهد، Accepted محسوب نمی‌شوند.",
 
@@ -216,9 +216,9 @@ window.PROGRESS = {
     {
       id: "R1-CRM",
       name: "R1 — CRM Beta و Opportunity Intake",
-      percent: 55,
+      percent: 93,
       status: "in-progress",
-      verification: "DEV-04 تکمیل شد — PublicInquiry + InquirySite + public endpoint + internal endpoint + atomic conversion (190 tests). CRM-06/07/08 done (8/15). remaining: qualification rules, dashboard, follow-up.",
+      verification: "DEV-06 تکمیل شد — QualificationRuleSet/QualificationAssessment + rule engine (eligibility gates, priority/complexity, fast/detailed track, awaiting info, SLA/owner) + funnel endpoint + admin read-only + ADR-024. CRM-09..14 done (14/15)؛ 50 تست جدید (15 unit + 35 API) و مجموع 276 تست پاس.",
       items: [
         { id: "CRM-01", name: "Lead model، Activity و ProjectLog موجود است", done: true },
         { id: "CRM-02", name: "Lead API: list/create/update/detail موجود است", done: true },
@@ -228,15 +228,15 @@ window.PROGRESS = {
         { id: "CRM-06", name: "ورودی واحد فرصت برای همه مقیاس‌ها و نوع کارفرما (PublicInquiry)", done: true },
         { id: "CRM-07", name: "فیلدهای ظرفیت هر واحد/کل، تعداد Site، استان و پراکندگی", done: true },
         { id: "CRM-08", name: "نوع نصب، EPC/EPC-F/Turnkey، تأمین مالی و نوع قرارداد", done: true },
-        { id: "CRM-09", name: "QualificationAssessment و Rule versioning", done: false },
-        { id: "CRM-10", name: "تفکیک Eligibility، Priority و Complexity", done: false },
-        { id: "CRM-11", name: "Fast Track و Detailed Track با ارجاع انسانی", done: false },
-        { id: "CRM-12", name: "Awaiting Information برای مدارک ناقص، نه رد خودکار", done: false },
-        { id: "CRM-13", name: "مالک فرصت، SLA پیگیری، overdue و یادآوری", done: false },
-        { id: "CRM-14", name: "داشبورد قیف و ظرفیت درخواستی/ارزیابی‌شده/پیشنهادی/قراردادی", done: false },
+        { id: "CRM-09", name: "QualificationAssessment و Rule versioning", done: true },
+        { id: "CRM-10", name: "تفکیک Eligibility، Priority و Complexity", done: true },
+        { id: "CRM-11", name: "Fast Track و Detailed Track با ارجاع انسانی", done: true },
+        { id: "CRM-12", name: "Awaiting Information برای مدارک ناقص، نه رد خودکار", done: true },
+        { id: "CRM-13", name: "مالک فرصت، SLA پیگیری، overdue و یادآوری", done: true },
+        { id: "CRM-14", name: "داشبورد قیف و ظرفیت درخواستی/ارزیابی‌شده/پیشنهادی/قراردادی", done: true },
         { id: "CRM-15", name: "Beta داخلی با داده آزمایشی و کاربران محدود", done: false },
       ],
-      next: "DEV-06 — Qualification rules (CRM-09..14) — پس از DEV-05 که اکنون کامل است.",
+      next: "CRM-15 — Beta داخلی با داده آزمایشی و کاربران محدود (پس از تکمیل DEV-07..10).",
     },
     {
       id: "R2-PROGRAM-SITE",
@@ -474,10 +474,10 @@ window.PROGRESS = {
     {
       id: "DEVELOPER-EXECUTION",
       name: "Developer Execution & Beta Release",
-      percent: 55,
+      percent: 64,
       status: "in-progress",
       includeInOverall: true,
-      verification: "DEV-00..05 کامل — 6/11. DEV-06..10 مانده. DEV-04 retro-ticked در DEV-05 update (قبلاً missed شده بود).",
+      verification: "DEV-00..06 کامل — 7/11. DEV-07..10 مانده. DEV-04 retro-ticked در DEV-05 update؛ DEV-06 شامل موتور قواعد، APIها، مهاجرت‌های برگشت‌پذیر 0010/0011 و UI ارزیابی/قیف (276 tests، lint 0 errors، build موفق).",
       items: [
         { id: "DEV-00", name: "Repository baseline و ثبت خروجی واقعی تست‌های پایه", done: true },
         { id: "DEV-01", name: "Security / Production Gate", done: true },
@@ -485,13 +485,13 @@ window.PROGRESS = {
         { id: "DEV-03", name: "Ticket/Meeting/Document transition از Workflow", done: true },
         { id: "DEV-04", name: "CRM Intake foundation و تبدیل Inquiry به Lead", done: true },
         { id: "DEV-05", name: "Program/Site/Package/Map", done: true },
-        { id: "DEV-06", name: "Qualification سه‌خروجی و rules versioning", done: false },
+        { id: "DEV-06", name: "Qualification سه‌خروجی و rules versioning", done: true },
         { id: "DEV-07", name: "Engineering / Proposal / Contract حداقل Beta", done: false },
         { id: "DEV-08", name: "Lead-to-Project idempotent و Delivery", done: false },
         { id: "DEV-09", name: "Management Dashboard و Client Portal Beta", done: false },
         { id: "DEV-10", name: "QA، UAT، Backup/Restore و Beta Go/No-Go", done: false },
       ],
-      next: "DEV-06 — Qualification rules (CRM-09..14). بعدش DEV-07/08 (Engineering/Commercial/Contract + Lead→Project).",
+      next: "DEV-07 — Engineering / Proposal / Contract حداقل Beta؛ بعدش DEV-08 (Lead→Project و Delivery).",
     },
   ],
 
@@ -525,6 +525,7 @@ window.PROGRESS = {
     { date: "2026-12-30", summary: "بازبینی static سورس ZIP؛ compileall موفق؛ شناسایی fail-open مالی، workflow non-atomic، endpointهای مستقیم Ticket/Meeting و نیاز به Production QA" },
     { date: "2026-12-30", summary: "DEV-00 (101 tests) + DEV-01 security (127 tests) + DEV-02 atomicity (133 tests) + DEV-03 workflow endpoints (157 tests) + DEV-04 intake (190 tests)" },
     { date: "2026-12-31", summary: "DEV-05 — Site/Program/Map (Program, Package, Site + materialization + import + map + 226 tests). DEV-04 retro-tick. R2-PROGRAM-SITE 83%. Customer Intake & Site Map 100%. Developer Execution 55%." },
+    { date: "2026-12-31", summary: "DEV-06 — Qualification Rules (CRM-09..14): QualificationRuleSet/QualificationAssessment + rule engine (eligibility gates, priority/complexity, fast/detailed track, awaiting info, owner/SLA/overdue) + funnels + API + assessments/triage UI + InquiryFunnel widget + migrations 0010/0011 reversible + 50 new tests (276 total). R1-CRM 93% (14/15). Developer Execution 64% (7/11)." },
   ],
 };
 
