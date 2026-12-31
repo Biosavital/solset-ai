@@ -336,3 +336,49 @@ body {
   color: #111827;
   font-weight: 600;
 }
+
+/* ---------------------------------------------------------------------------
+   DEV-07a: Engineering report print view (browser print-to-PDF)
+--------------------------------------------------------------------------- */
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .eng-print-overlay,
+  .eng-print-overlay * {
+    visibility: visible !important;
+  }
+
+  .eng-print-overlay {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .eng-print-overlay .eng-print-toolbar {
+    display: none !important;
+  }
+
+  .eng-print-overlay .eng-print-sheet {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+}

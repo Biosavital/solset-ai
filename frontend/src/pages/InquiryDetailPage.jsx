@@ -6,13 +6,22 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  Plus,
   RefreshCw,
   Send,
   UserCheck,
+  Wrench,
   XCircle,
 } from 'lucide-react'
 import api from '../api/client'
+import { fetchAll } from '../lib/fetchAll'
+import { useAuth } from '../context/AuthContext'
 import { faNum, formatDateTime, formatJalali } from '../lib/format'
+import {
+  REPORT_STATUS_LABELS,
+  REPORT_STATUS_STYLES,
+  canWriteEngineering,
+} from '../lib/engineering'
 import {
   CONTRACT_LABELS,
   FINANCING_LABELS,
@@ -157,9 +166,11 @@ function GatesList({ gates }) {
 
 export default function InquiryDetailPage() {
   const { id } = useParams()
+  const { user } = useAuth()
 
   const [inquiry, setInquiry] = useState(null)
   const [members, setMembers] = useState([])
+  const [engineering, setEngineering] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -211,6 +222,20 @@ export default function InquiryDetailPage() {
       .catch(() => {})
     return () => { alive = false }
   }, [])
+
+  useEffect(() => {
+    let alive = true
+    fetchAll('/engineering/assessments/', { inquiry: id })
+      .then((rows) => {
+        if (alive) setEngineering(rows)
+      })
+      .catch(() => {
+        if (alive) setEngineering(null)
+      })
+    return () => { alive = false }
+  }, [id])
+
+  const canCreateEngineering = canWriteEngineering(user)
 
   async function runAssess(event) {
     event.preventDefault()
@@ -461,6 +486,59 @@ export default function InquiryDetailPage() {
           </div>
         )}
       </section>
+
+      {/* DEV-07a: linked engineering assessments (read-only summary) */}
+      {engineering !== null && (
+        <section className="rounded-xl shadow-sm p-5 space-y-3" style={CARD_STYLE}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold flex items-center gap-2" style={{ color: 'var(--text)' }}>
+              <Wrench size={17} aria-hidden="true" />
+              ارزیابی‌های مهندسی ({faNum(engineering.length)})
+            </h2>
+            {canCreateEngineering && (
+              <Link
+                to={`/engineering?new=1&inquiry=${inquiry.id}`}
+                className="ui-btn ui-btn-ghost min-h-9 py-1 px-3 text-xs"
+              >
+                <Plus size={14} aria-hidden="true" />
+                ایجاد ارزیابی مهندسی
+              </Link>
+            )}
+          </div>
+          {engineering.length === 0 ? (
+            <p className="text-xs rounded-lg p-4 text-center" style={{ background: 'var(--surface-alt)', color: 'var(--text-muted)' }}>
+              هنوز ارزیابی مهندسی برای این درخواست ثبت نشده است.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {engineering.map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/engineering/${item.id}`}
+                  className="rounded-lg p-3 block transition-colors hover:bg-[var(--surface-2)]"
+                  style={{ background: 'var(--surface-alt)', border: '1px solid var(--border)', textDecoration: 'none' }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-bold" style={{ color: 'var(--text)' }}>{item.title}</span>
+                    {item.latest_report_status ? (
+                      <span className={`ui-chip ${REPORT_STATUS_STYLES[item.latest_report_status] || ''}`}>
+                        {REPORT_STATUS_LABELS[item.latest_report_status] || item.latest_report_status}
+                      </span>
+                    ) : (
+                      <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>بدون گزارش</span>
+                    )}
+                  </div>
+                  <div className="text-[11px] mt-1.5 flex flex-wrap gap-x-3 gap-y-1" style={{ color: 'var(--text-muted)' }}>
+                    <span>مهندس مسئول: {item.responsible_engineer_name || '—'}</span>
+                    {item.latest_report_version && <span>آخرین نسخه: {faNum(item.latest_report_version)}</span>}
+                    <span>به‌روزرسانی: {formatDateTime(item.updated_at)}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Qualification result */}
       <section className="rounded-xl shadow-sm p-5 space-y-4" style={CARD_STYLE}>

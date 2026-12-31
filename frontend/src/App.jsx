@@ -32,6 +32,8 @@ const SitesMapPage = lazy(() => import('./pages/SitesMapPage'))
 const ProgramsPage = lazy(() => import('./pages/ProgramsPage'))
 const InquiriesPage = lazy(() => import('./pages/InquiriesPage'))
 const InquiryDetailPage = lazy(() => import('./pages/InquiryDetailPage'))
+const EngineeringPage = lazy(() => import('./pages/EngineeringPage'))
+const EngineeringDetailPage = lazy(() => import('./pages/EngineeringDetailPage'))
 
 function PageLoading() {
   return (
@@ -96,6 +98,8 @@ export default function App() {
                 <Route path="/projects/:code" element={guard('can_view_all_projects', <ProjectDetail />)} />
                 <Route path="/sites" element={guard('can_view_all_projects', <Suspense fallback={<PageLoading />}><SitesMapPage /></Suspense>)} />
                 <Route path="/programs" element={guard('can_view_all_projects', <Suspense fallback={<PageLoading />}><ProgramsPage /></Suspense>)} />
+                <Route path="/engineering" element={guard('can_view_all_projects', <Suspense fallback={<PageLoading />}><EngineeringPage /></Suspense>)} />
+                <Route path="/engineering/:id" element={guard('can_view_all_projects', <Suspense fallback={<PageLoading />}><EngineeringDetailPage /></Suspense>)} />
                 <Route path="/tickets" element={<TicketsPage />} />
                 <Route path="/tickets/:id" element={<TicketDetailPage />} />
                 <Route path="/clients" element={guard('can_invite_client', <ClientsPage />)} />

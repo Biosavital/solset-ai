@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { Plus, Wrench } from 'lucide-react'
 import api from '../api/client'
+import { fetchAll } from '../lib/fetchAll'
+import { useAuth } from '../context/AuthContext'
+import { faNum, formatDateTime } from '../lib/format'
+import {
+  REPORT_STATUS_LABELS,
+  REPORT_STATUS_STYLES,
+  canWriteEngineering,
+} from '../lib/engineering'
 
 const STATUS_LABELS = {
   new: 'جدید',
@@ -52,10 +61,12 @@ const ACTIVITY_ICONS = {
 
 export default function LeadDetail() {
   const { id } = useParams()
+  const { user } = useAuth()
 
   const [lead, setLead] = useState(null)
   const [activities, setActivities] = useState([])
   const [sourceInquiry, setSourceInquiry] = useState(null)
+  const [engineering, setEngineering] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -93,6 +104,20 @@ export default function LeadDetail() {
     loadAll()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  useEffect(() => {
+    let alive = true
+    fetchAll('/engineering/assessments/', { lead: id })
+      .then((rows) => {
+        if (alive) setEngineering(rows)
+      })
+      .catch(() => {
+        if (alive) setEngineering(null)
+      })
+    return () => { alive = false }
+  }, [id])
+
+  const canCreateEngineering = canWriteEngineering(user)
 
   async function handleAddActivity(e) {
     e.preventDefault()
@@ -259,6 +284,70 @@ export default function LeadDetail() {
                   ? ` — ${new Date(sourceInquiry.assessed_at).toLocaleDateString('fa-IR')}`
                   : ''}
               </p>
+            )}
+          </div>
+        )}
+
+        {engineering !== null && (
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
+            <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <Wrench size={18} aria-hidden="true" />
+                  ارزیابی‌های مهندسی ({faNum(engineering.length)})
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  ارزیابی‌های فنی متصل به این سرنخ
+                </p>
+              </div>
+              {canCreateEngineering && (
+                <Link
+                  to={`/engineering?new=1&lead=${lead.id}`}
+                  className="ui-btn ui-btn-ghost min-h-9 py-1 px-3 text-xs"
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  ایجاد ارزیابی مهندسی
+                </Link>
+              )}
+            </div>
+            {engineering.length === 0 ? (
+              <p className="text-sm text-slate-500 dark:text-slate-400 text-center py-4">
+                هنوز ارزیابی مهندسی برای این سرنخ ثبت نشده است.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {engineering.map((item) => (
+                  <Link
+                    key={item.id}
+                    to={`/engineering/${item.id}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2.5 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">{item.title}</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        مهندس مسئول: {item.responsible_engineer_name || '—'}
+                        {' · '}
+                        به‌روزرسانی: {formatDateTime(item.updated_at)}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {item.latest_report_version && (
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                          نسخه {faNum(item.latest_report_version)}
+                        </span>
+                      )}
+                      {item.latest_report_status ? (
+                        <span className={`ui-chip ${REPORT_STATUS_STYLES[item.latest_report_status] || ''}`}>
+                          {REPORT_STATUS_LABELS[item.latest_report_status] || item.latest_report_status}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">بدون گزارش</span>
+                      )}
+                    </div>
+                  </Link>
+                ))}
+              </div>
             )}
           </div>
         )}

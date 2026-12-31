@@ -32,6 +32,7 @@ export const NAV_SECTIONS = [
     items: [
       { to: '/leads', label: 'سرنخ‌ها', icon: 'leads', anyOf: ['can_create_project', 'can_edit_project'] },
       { to: '/inquiries', label: 'درخواست‌ها و ارزیابی', icon: 'inquiries', anyOf: ['can_create_project', 'can_edit_project'] },
+      { to: '/engineering', label: 'ارزیابی‌های مهندسی', icon: 'engineering', perm: 'can_view_all_projects' },
       { to: '/clients', label: 'کارفرماها', icon: 'clients', perm: 'can_invite_client' },
     ],
   },

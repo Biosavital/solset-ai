@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   CalendarClock, ClipboardCheck, FolderKanban, Handshake, History, Layers, LayoutDashboard,
   ListChecks, LogOut, MapPin, Menu, Moon, Settings, ShieldCheck, Sun, Ticket, TrendingUp,
-  UserCircle, Users, X,
+  UserCircle, Users, Wrench, X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../context/ThemeContext'
@@ -27,6 +27,7 @@ const ICONS = {
   audit: History,
   sites: MapPin,
   programs: Layers,
+  engineering: Wrench,
 }
 
 function BrandMark({ branding, size = 'md' }) {
