@@ -8,10 +8,11 @@ import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useBranding } from '../hooks/useBranding'
 import { getViewConfig, getViewMeta, STAT_DEFS } from '../lib/roleViews'
-import { can } from '../lib/permissions'
+import { can, canAny } from '../lib/permissions'
 import { TimeWeatherCard } from '../components/widgets/TimeWeather'
 import { Skeleton, StatCard } from '../components/widgets/Widgets'
 import BlockRenderer from '../components/home/BlockRenderer'
+import InquiryFunnel from '../components/dashboard/InquiryFunnel'
 
 function QuickActions({ actions, user }) {
   const items = []
@@ -239,6 +240,9 @@ export default function RoleHome() {
           })}
         </div>
       )}
+
+      {/* DEV-06: inquiry funnel + capacity widget */}
+      {canAny(user, ['can_create_project', 'can_edit_project']) && <InquiryFunnel />}
 
       {/* Role-specific blocks */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">

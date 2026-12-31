@@ -16,6 +16,24 @@ const STATUS_COLORS = {
   lost: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
 }
 
+const INQUIRY_QUAL_LABELS = {
+  unassessed: 'ارزیابی‌نشده',
+  eligible: 'واجد شرایط',
+  ineligible: 'غیرواجد شرایط',
+  needs_information: 'نیازمند اطلاعات',
+}
+
+const INQUIRY_TRACK_LABELS = {
+  fast: 'مسیر سریع',
+  detailed: 'مسیر تفصیلی',
+}
+
+const INQUIRY_TIER_LABELS = {
+  high: 'زیاد',
+  medium: 'متوسط',
+  low: 'کم',
+}
+
 const ACTIVITY_TYPES = [
   { value: 'call', label: 'تماس تلفنی', icon: '📞' },
   { value: 'note', label: 'یادداشت', icon: '📝' },
@@ -37,6 +55,7 @@ export default function LeadDetail() {
 
   const [lead, setLead] = useState(null)
   const [activities, setActivities] = useState([])
+  const [sourceInquiry, setSourceInquiry] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -55,6 +74,14 @@ export default function LeadDetail() {
       setActivities(
         Array.isArray(actRes.data) ? actRes.data : actRes.data.results || []
       )
+      // DEV-06: read-only source inquiry snapshot (if this lead came from an inquiry)
+      try {
+        const inqRes = await api.get('/crm/inquiries/', { params: { lead: id } })
+        const rows = Array.isArray(inqRes.data) ? inqRes.data : inqRes.data.results || []
+        setSourceInquiry(rows[0] || null)
+      } catch {
+        setSourceInquiry(null)
+      }
     } catch {
       setError('خطا در دریافت اطلاعات سرنخ')
     } finally {
@@ -176,6 +203,65 @@ export default function LeadDetail() {
             </div>
           </div>
         </div>
+
+        {sourceInquiry && (
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
+            <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+                  ارزیابی اولیه درخواست
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  منبع: درخواست <span dir="ltr">{sourceInquiry.reference}</span>
+                </p>
+              </div>
+              <Link
+                to={`/inquiries/${sourceInquiry.id}`}
+                className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                مشاهده درخواست ←
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">صلاحیت:</span>
+                <span className="mr-2 font-medium text-slate-900 dark:text-slate-100">
+                  {INQUIRY_QUAL_LABELS[sourceInquiry.qualification_status] || '—'}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">اولویت:</span>
+                <span className="mr-2 font-medium text-slate-900 dark:text-slate-100">
+                  {sourceInquiry.priority_tier
+                    ? `${sourceInquiry.priority_score} (${INQUIRY_TIER_LABELS[sourceInquiry.priority_tier] || sourceInquiry.priority_tier})`
+                    : '—'}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">پیچیدگی:</span>
+                <span className="mr-2 font-medium text-slate-900 dark:text-slate-100">
+                  {sourceInquiry.complexity_tier
+                    ? `${sourceInquiry.complexity_score} (${INQUIRY_TIER_LABELS[sourceInquiry.complexity_tier] || sourceInquiry.complexity_tier})`
+                    : '—'}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">مسیر:</span>
+                <span className="mr-2 font-medium text-slate-900 dark:text-slate-100">
+                  {INQUIRY_TRACK_LABELS[sourceInquiry.track] || '—'}
+                </span>
+              </div>
+            </div>
+            {sourceInquiry.ruleset_version && (
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-3">
+                نسخه قواعد ارزیابی: {sourceInquiry.ruleset_version}
+                {sourceInquiry.assessed_at
+                  ? ` — ${new Date(sourceInquiry.assessed_at).toLocaleDateString('fa-IR')}`
+                  : ''}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
           <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">

@@ -30,11 +30,13 @@ import InquiryPage from './pages/InquiryPage'
 
 const SitesMapPage = lazy(() => import('./pages/SitesMapPage'))
 const ProgramsPage = lazy(() => import('./pages/ProgramsPage'))
+const InquiriesPage = lazy(() => import('./pages/InquiriesPage'))
+const InquiryDetailPage = lazy(() => import('./pages/InquiryDetailPage'))
 
 function PageLoading() {
   return (
     <div dir="rtl" className="p-8 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
-      ?? ??? ????????...
+      در حال بارگذاری...
     </div>
   )
 }
@@ -85,6 +87,8 @@ export default function App() {
                 <Route path="/leads/:id" element={<RoleGuard anyOf={['can_create_project', 'can_edit_project']}><LeadDetail /></RoleGuard>} />
                 <Route path="/leads/:id/edit" element={<RoleGuard anyOf={['can_edit_project', 'can_create_project']}><LeadForm /></RoleGuard>} />
                 <Route path="/leads" element={<RoleGuard anyOf={['can_create_project', 'can_edit_project']}><LeadsPage /></RoleGuard>} />
+                <Route path="/inquiries" element={<RoleGuard anyOf={['can_create_project', 'can_edit_project']}><Suspense fallback={<PageLoading />}><InquiriesPage /></Suspense></RoleGuard>} />
+                <Route path="/inquiries/:id" element={<RoleGuard anyOf={['can_create_project', 'can_edit_project']}><Suspense fallback={<PageLoading />}><InquiryDetailPage /></Suspense></RoleGuard>} />
                 <Route path="/tasks" element={<Tasks />} />
                 <Route path="/audit-logs" element={guard('can_view_audit_log', <AuditLogs />)} />
                 <Route path="/settings" element={guard('can_manage_roles', <Settings />)} />
