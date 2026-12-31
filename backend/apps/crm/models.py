@@ -1,9 +1,32 @@
+from decimal import Decimal
+
 from django.db import models
 from django.conf import settings
 import secrets
 import uuid
 
 CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+QUALIFICATION_STATUS_CHOICES = [
+    ("unassessed", "ارزیابی‌نشده"),
+    ("eligible", "واجد شرایط"),
+    ("ineligible", "غیرواجد شرایط"),
+    ("needs_information", "نیازمند اطلاعات"),
+]
+PRIORITY_TIER_CHOICES = [
+    ("high", "زیاد"),
+    ("medium", "متوسط"),
+    ("low", "کم"),
+]
+COMPLEXITY_TIER_CHOICES = [
+    ("high", "زیاد"),
+    ("medium", "متوسط"),
+    ("low", "کم"),
+]
+TRACK_CHOICES = [
+    ("fast", "مسیر سریع"),
+    ("detailed", "مسیر تفصیلی"),
+]
 
 
 def generate_inquiry_reference():
@@ -281,6 +304,48 @@ class PublicInquiry(models.Model):
     )
     admin_notes = models.TextField(blank=True, default="", verbose_name="یادداشت داخلی")
 
+    # DEV-06: latest qualification snapshot (history lives in QualificationAssessment)
+    qualification_status = models.CharField(
+        max_length=24, choices=QUALIFICATION_STATUS_CHOICES,
+        default="unassessed", db_index=True, verbose_name="وضعیت ارزیابی",
+    )
+    priority_score = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal("0.00"),
+        verbose_name="امتیاز اولویت",
+    )
+    priority_tier = models.CharField(
+        max_length=10, choices=PRIORITY_TIER_CHOICES, blank=True, default="",
+        db_index=True, verbose_name="سطح اولویت",
+    )
+    complexity_score = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal("0.00"),
+        verbose_name="امتیاز پیچیدگی",
+    )
+    complexity_tier = models.CharField(
+        max_length=10, choices=COMPLEXITY_TIER_CHOICES, blank=True, default="",
+        db_index=True, verbose_name="سطح پیچیدگی",
+    )
+    track = models.CharField(
+        max_length=10, choices=TRACK_CHOICES, blank=True, default="",
+        db_index=True, verbose_name="مسیر ارزیابی",
+    )
+    ruleset_version = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="نسخه قواعد",
+    )
+    assessed_at = models.DateTimeField(null=True, blank=True, verbose_name="زمان ارزیابی")
+    assessed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="assessed_inquiries",
+        verbose_name="ارزیاب",
+    )
+    assigned_at = models.DateTimeField(null=True, blank=True, verbose_name="زمان تخصیص")
+    sla_due_at = models.DateTimeField(null=True, blank=True, db_index=True, verbose_name="موعد SLA")
+    awaiting_info_at = models.DateTimeField(null=True, blank=True, verbose_name="زمان انتظار اطلاعات")
+    info_request_note = models.TextField(blank=True, default="", verbose_name="یادداشت درخواست اطلاعات")
+    info_requested_fields = models.JSONField(
+        default=list, blank=True, verbose_name="فیلدهای درخواست اطلاعات",
+    )
+
     converted_lead = models.ForeignKey(
         "crm.Lead", on_delete=models.SET_NULL,
         null=True, blank=True, related_name="source_inquiries",
@@ -364,3 +429,112 @@ class InquirySite(models.Model):
     @property
     def total_capacity_kw(self):
         return self.capacity_per_unit_kw * self.unit_count
+
+
+class QualificationRuleSet(models.Model):
+    """Global, versioned qualification rules. Rows are immutable snapshots."""
+
+    version = models.PositiveIntegerField(unique=True, verbose_name="نسخه")
+    name = models.CharField(max_length=100, blank=True, default="", verbose_name="نام")
+    config = models.JSONField(default=dict, verbose_name="پیکربندی")
+    is_active = models.BooleanField(default=True, db_index=True, verbose_name="فعال")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="qualification_rulesets",
+        verbose_name="ثبت‌کننده",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "مجموعه قواعد ارزیابی"
+        verbose_name_plural = "مجموعه‌های قواعد ارزیابی"
+        ordering = ["-version"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["is_active"],
+                condition=models.Q(is_active=True),
+                name="crm_one_active_qual_ruleset",
+            ),
+        ]
+
+    def __str__(self):
+        return f"v{self.version}" + (" (active)" if self.is_active else "")
+
+
+class QualificationAssessment(models.Model):
+    """Immutable result of one qualification evaluation run."""
+
+    class EligibilityStatus(models.TextChoices):
+        ELIGIBLE = "eligible", "واجد شرایط"
+        INELIGIBLE = "ineligible", "غیرواجد شرایط"
+        NEEDS_INFORMATION = "needs_information", "نیازمند اطلاعات"
+
+    inquiry = models.ForeignKey(
+        PublicInquiry, on_delete=models.CASCADE,
+        related_name="assessments", verbose_name="درخواست",
+    )
+    ruleset = models.ForeignKey(
+        QualificationRuleSet, on_delete=models.PROTECT,
+        related_name="assessments", verbose_name="مجموعه قواعد",
+    )
+    ruleset_version = models.PositiveIntegerField(verbose_name="نسخه قواعد")
+    eligibility_status = models.CharField(
+        max_length=24, choices=EligibilityStatus.choices,
+        verbose_name="وضعیت صلاحیت",
+    )
+    eligible = models.BooleanField(default=False, verbose_name="واجد شرایط")
+    gates = models.JSONField(default=list, verbose_name="نتیجه گیت‌ها")
+    missing_fields = models.JSONField(default=list, verbose_name="فیلدهای ناقص")
+    priority_score = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal("0.00"),
+        verbose_name="امتیاز اولویت",
+    )
+    priority_tier = models.CharField(
+        max_length=10, choices=PRIORITY_TIER_CHOICES, blank=True, default="",
+        verbose_name="سطح اولویت",
+    )
+    priority_breakdown = models.JSONField(default=dict, verbose_name="جزئیات اولویت")
+    complexity_score = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal("0.00"),
+        verbose_name="امتیاز پیچیدگی",
+    )
+    complexity_tier = models.CharField(
+        max_length=10, choices=COMPLEXITY_TIER_CHOICES, blank=True, default="",
+        verbose_name="سطح پیچیدگی",
+    )
+    complexity_breakdown = models.JSONField(default=dict, verbose_name="جزئیات پیچیدگی")
+    track = models.CharField(
+        max_length=10, choices=TRACK_CHOICES, blank=True, default="",
+        verbose_name="مسیر",
+    )
+    track_auto = models.CharField(
+        max_length=10, choices=TRACK_CHOICES, blank=True, default="",
+        verbose_name="مسیر خودکار",
+    )
+    track_reason = models.CharField(
+        max_length=24, blank=True, default="", verbose_name="دلیل مسیر",
+    )
+    requires_human_review = models.BooleanField(
+        default=False, verbose_name="نیازمند بررسی انسانی",
+    )
+    notes = models.TextField(blank=True, default="", verbose_name="یادداشت ارزیاب")
+    assessed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="qualification_assessments",
+        verbose_name="ارزیاب",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "ارزیابی صلاحیت"
+        verbose_name_plural = "ارزیابی‌های صلاحیت"
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(
+                fields=["inquiry", "-created_at"],
+                name="crm_qual_assess_inq_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.inquiry.reference} v{self.ruleset_version} — {self.eligibility_status}"

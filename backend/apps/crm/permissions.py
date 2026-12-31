@@ -29,3 +29,24 @@ class InquiryAccessPermission(BasePermission):
         if action == "convert":
             return _has_any(user, ("can_create_project",))
         return _has_any(user, ("can_create_project", "can_edit_project"))
+
+
+class QualificationRuleSetPermission(BasePermission):
+    """Global qualification rulesets.
+
+    - Read: authenticated superuser or any tenant user.
+    - Create new version: superuser or tenant user with ``can_manage_roles``.
+    - Missing tenant or role: denied (fail closed).
+    """
+
+    def has_permission(self, request, view):
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return False
+        if user.is_superuser:
+            return True
+        if not getattr(user, "tenant_id", None):
+            return False
+        if request.method in ("GET", "HEAD", "OPTIONS"):
+            return True
+        return _has_any(user, ("can_manage_roles",))

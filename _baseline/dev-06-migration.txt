@@ -1,0 +1,61 @@
+=== migrate crm 0011 -> 0010 (initial state check) ===
+crm
+ [X] 0001_initial
+ [X] 0002_activity
+ [X] 0003_lead_tenant
+ [X] 0004_activity_due_date_activity_is_done
+ [X] 0005_lead_client
+ [X] 0006_activity_is_visible_to_client_lead_contract_number_and_more
+ [X] 0007_lead_code
+ [X] 0008_projectlog
+ [X] 0009_publicinquiry_inquirysite_and_more
+ [X] 0010_qualification_and_sla
+ [X] 0011_seed_default_qualification_ruleset
+
+=== reverse: migrate crm 0009 ===
+Operations to perform:
+  Target specific migration: 0009_publicinquiry_inquirysite_and_more, from crm
+Running migrations:
+  Rendering model states... DONE
+  Unapplying crm.0011_seed_default_qualification_ruleset... OK
+  Unapplying crm.0010_qualification_and_sla... OK
+
+=== apply: migrate crm 0010 ===
+Operations to perform:
+  Target specific migration: 0010_qualification_and_sla, from crm
+Running migrations:
+  Applying crm.0010_qualification_and_sla... OK
+
+=== reverse again: migrate crm 0009 ===
+Operations to perform:
+  Target specific migration: 0009_publicinquiry_inquirysite_and_more, from crm
+Running migrations:
+  Rendering model states... DONE
+  Unapplying crm.0010_qualification_and_sla... OK
+
+=== re-apply: migrate crm 0011 ===
+Operations to perform:
+  Target specific migration: 0011_seed_default_qualification_ruleset, from crm
+Running migrations:
+  Applying crm.0010_qualification_and_sla... OK
+  Applying crm.0011_seed_default_qualification_ruleset... OK
+
+=== showmigrations ===
+crm
+ [X] 0001_initial
+ [X] 0002_activity
+ [X] 0003_lead_tenant
+ [X] 0004_activity_due_date_activity_is_done
+ [X] 0005_lead_client
+ [X] 0006_activity_is_visible_to_client_lead_contract_number_and_more
+ [X] 0007_lead_code
+ [X] 0008_projectlog
+ [X] 0009_publicinquiry_inquirysite_and_more
+ [X] 0010_qualification_and_sla
+ [X] 0011_seed_default_qualification_ruleset
+
+=== check ===
+System check identified no issues (0 silenced).
+
+=== makemigrations --check --dry-run ===
+No changes detected

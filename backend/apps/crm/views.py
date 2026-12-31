@@ -8,8 +8,17 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.crm.models import Lead, Activity, ProjectLog, PublicInquiry
-from apps.crm.permissions import InquiryAccessPermission
+from apps.crm.models import (
+    Lead,
+    Activity,
+    ProjectLog,
+    PublicInquiry,
+    QualificationRuleSet,
+)
+from apps.crm.permissions import (
+    InquiryAccessPermission,
+    QualificationRuleSetPermission,
+)
 from apps.crm.serializers import (
     LeadSerializer,
     LeadCreateSerializer,
@@ -21,6 +30,21 @@ from apps.crm.serializers import (
     PublicInquiryListSerializer,
     PublicInquiryUpdateSerializer,
     InquiryConvertSerializer,
+    QualificationRuleSetSerializer,
+    QualificationRuleSetCreateSerializer,
+    QualificationAssessmentSerializer,
+    QualificationAssessSerializer,
+    InquiryRequestInfoSerializer,
+    BulkAssessSerializer,
+)
+from apps.crm.services.qualification import (
+    UNSET,
+    QualificationError,
+    assess_inquiry,
+    compute_funnel,
+    overdue_q,
+    request_inquiry_info,
+    sync_inquiry_after_update,
 )
 from apps.crm.throttles import PublicInquiryThrottle
 from apps.projects.services.sites import materialize_inquiry_sites
@@ -275,6 +299,25 @@ class PublicInquiryViewSet(
             qs = qs.filter(assigned_to=self.request.user)
         elif assigned == "unassigned":
             qs = qs.filter(assigned_to__isnull=True)
+        # DEV-06 filters
+        for param, field in (
+            ("qualification_status", "qualification_status"),
+            ("priority_tier", "priority_tier"),
+            ("complexity_tier", "complexity_tier"),
+            ("track", "track"),
+        ):
+            value = self.request.query_params.get(param)
+            if value and value != "all":
+                qs = qs.filter(**{field: value})
+        lead_filter = self.request.query_params.get("lead")
+        if lead_filter:
+            qs = qs.filter(converted_lead_id=lead_filter)
+        overdue = self.request.query_params.get("overdue")
+        if overdue is not None and overdue != "" and overdue != "all":
+            if overdue.lower() == "true":
+                qs = qs.filter(overdue_q())
+            elif overdue.lower() == "false":
+                qs = qs.exclude(overdue_q())
         search = self.request.query_params.get("search")
         if search:
             qs = qs.filter(
@@ -290,6 +333,11 @@ class PublicInquiryViewSet(
             "created_at", "-created_at",
             "updated_at", "-updated_at",
             "status", "-status",
+            "priority_score", "-priority_score",
+            "complexity_score", "-complexity_score",
+            "sla_due_at", "-sla_due_at",
+            "assessed_at", "-assessed_at",
+            "assigned_at", "-assigned_at",
         }
         if ordering in allowed_ordering:
             qs = qs.order_by(ordering)
@@ -312,7 +360,11 @@ class PublicInquiryViewSet(
         return context
 
     def perform_update(self, serializer):
+        instance = serializer.instance
+        previous_assigned_id = instance.assigned_to_id
+        previous_status = instance.status
         inquiry = serializer.save()
+        sync_inquiry_after_update(inquiry, previous_assigned_id, previous_status)
         log_audit(
             request=self.request,
             action="update",
@@ -325,8 +377,151 @@ class PublicInquiryViewSet(
                 "status": inquiry.status,
                 "assigned_to": inquiry.assigned_to_id,
                 "admin_notes_changed": "admin_notes" in serializer.validated_data,
+                # DEV-06 SLA side effects
+                "assigned_at": (
+                    inquiry.assigned_at.isoformat() if inquiry.assigned_at else None
+                ),
+                "sla_due_at": (
+                    inquiry.sla_due_at.isoformat() if inquiry.sla_due_at else None
+                ),
+                "awaiting_info_at": (
+                    inquiry.awaiting_info_at.isoformat()
+                    if inquiry.awaiting_info_at else None
+                ),
             },
         )
+
+    # ----- DEV-06 qualification / SLA actions -----
+
+    @action(detail=True, methods=["post"])
+    def assess(self, request, pk=None):
+        inquiry_obj = self.get_object()
+        serializer = QualificationAssessSerializer(
+            data=request.data or {},
+            context={"tenant": inquiry_obj.tenant, "request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        assign_to = data["assign_to"] if "assign_to" in data else UNSET
+        try:
+            assessment, locked, status_changed = assess_inquiry(
+                inquiry_obj,
+                actor=request.user,
+                notes=data.get("notes", ""),
+                track_override=data.get("track_override"),
+                assign_to=assign_to,
+                request=request,
+            )
+        except QualificationError as exc:
+            return Response(
+                {"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST
+            )
+        refreshed = self.get_queryset().get(pk=locked.pk)
+        return Response(
+            {
+                "assessment": QualificationAssessmentSerializer(assessment).data,
+                "inquiry": PublicInquiryDetailSerializer(
+                    refreshed, context={"request": request}
+                ).data,
+                "status_changed": status_changed,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    @action(detail=True, methods=["get"])
+    def assessments(self, request, pk=None):
+        inquiry = self.get_object()
+        qs = inquiry.assessments.select_related("assessed_by").all()
+        return Response(QualificationAssessmentSerializer(qs, many=True).data)
+
+    @action(detail=True, methods=["post"], url_path="request-info")
+    def request_info(self, request, pk=None):
+        inquiry_obj = self.get_object()
+        serializer = InquiryRequestInfoSerializer(data=request.data or {})
+        serializer.is_valid(raise_exception=True)
+        try:
+            locked = request_inquiry_info(
+                inquiry_obj,
+                actor=request.user,
+                note=serializer.validated_data["note"],
+                fields=serializer.validated_data.get("fields") or [],
+                request=request,
+            )
+        except QualificationError as exc:
+            return Response(
+                {"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST
+            )
+        refreshed = self.get_queryset().get(pk=locked.pk)
+        return Response(
+            {
+                "inquiry": PublicInquiryDetailSerializer(
+                    refreshed, context={"request": request}
+                ).data
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    @action(detail=False, methods=["post"], url_path="bulk-assess")
+    def bulk_assess(self, request):
+        serializer = BulkAssessSerializer(data=request.data or {})
+        serializer.is_valid(raise_exception=True)
+        ids = serializer.validated_data.get("ids")
+        scoped = self.get_queryset()
+        blocked = (
+            PublicInquiry.Status.CONVERTED,
+            PublicInquiry.Status.REJECTED,
+            PublicInquiry.Status.SPAM,
+        )
+        skipped = []
+        if ids is not None:
+            by_id = {obj.id: obj for obj in scoped.filter(id__in=ids)}
+            ordered = []
+            for item_id in ids:
+                if item_id in by_id:
+                    ordered.append(by_id[item_id])
+                else:
+                    skipped.append({"id": item_id, "reason": "not_found"})
+        else:
+            ordered = list(
+                scoped.filter(qualification_status="unassessed")
+                .exclude(status__in=blocked)
+                .order_by("id")[:100]
+            )
+        results = []
+        assessed = 0
+        for inquiry in ordered:
+            if inquiry.converted_lead_id or inquiry.status in blocked:
+                skipped.append({"id": inquiry.id, "reason": "blocked_status"})
+                continue
+            try:
+                assessment, locked, screen_changed = assess_inquiry(
+                    inquiry, actor=request.user, request=request
+                )
+            except QualificationError as exc:
+                skipped.append({"id": inquiry.id, "reason": str(exc)})
+                continue
+            results.append({
+                "id": inquiry.id,
+                "assessment_id": assessment.id,
+                "eligibility_status": assessment.eligibility_status,
+                "priority_score": str(assessment.priority_score),
+                "priority_tier": assessment.priority_tier,
+                "complexity_score": str(assessment.complexity_score),
+                "complexity_tier": assessment.complexity_tier,
+                "track": assessment.track,
+                "status": locked.status,
+                "status_changed": screen_changed,
+            })
+            assessed += 1
+        return Response({
+            "assessed": assessed,
+            "results": results,
+            "skipped": skipped,
+        })
+
+    @action(detail=False, methods=["get"])
+    def funnel(self, request):
+        return Response(compute_funnel(self.get_queryset()))
 
     @action(detail=True, methods=["post"])
     def convert(self, request, pk=None):
@@ -419,5 +614,51 @@ class PublicInquiryViewSet(
                 "lead": LeadSerializer(lead).data,
                 "sites_created": materialized["created"],
             },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class QualificationRuleSetViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Global, versioned qualification rules (DEV-06). Immutable rows."""
+
+    permission_classes = [IsAuthenticated, QualificationRuleSetPermission]
+    http_method_names = ["get", "post", "head", "options"]
+    queryset = QualificationRuleSet.objects.all()
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return QualificationRuleSetCreateSerializer
+        return QualificationRuleSetSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            ruleset = serializer.save()
+        except ValueError as exc:
+            return Response(
+                {"config": [str(exc)]}, status=status.HTTP_400_BAD_REQUEST
+            )
+        log_audit(
+            request=request,
+            action="create",
+            model_name="QualificationRuleSet",
+            object_id=ruleset.id,
+            object_code=f"v{ruleset.version}",
+            classification="confidential",
+            tenant=getattr(request.user, "tenant", None),
+            changes={
+                "version": ruleset.version,
+                "name": ruleset.name,
+                "is_active": ruleset.is_active,
+            },
+        )
+        return Response(
+            QualificationRuleSetSerializer(ruleset).data,
             status=status.HTTP_201_CREATED,
         )

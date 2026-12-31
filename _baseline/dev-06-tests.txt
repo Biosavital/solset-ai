@@ -1,0 +1,24 @@
+python.exe : Creating test database for alias 'default'...
+At line:1 char:130
++ ... .venv\Scripts\python.exe'; $text = (& $py manage.py test 2>&1 | Out-S ...
++                                         ~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Creating test d...as 'default'...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+Found 276 test(s).
+
+  WorkflowLog migration: 0 migrated, 0 already migrated
+System check identified no issues (0 silenced).
+D:\solset-ir\source\backend\.venv\Lib\site-packages\django\core\handlers\base.py:61: UserWarning: No directory at: 
+D:\solset-ir\source\backend\staticfiles\
+  mw_instance = middleware(adapted_handler)
+.......................................................................................................................
+.......................................................................................................................
+......................................
+----------------------------------------------------------------------
+Ran 276 tests in 96.105s
+
+OK
+Destroying test database for alias 'default'...
+

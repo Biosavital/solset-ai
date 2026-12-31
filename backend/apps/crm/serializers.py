@@ -8,6 +8,13 @@ from rest_framework import serializers
 
 from apps.crm.models import (
     Lead, Activity, ProjectLog, PublicInquiry, InquirySite,
+    QualificationRuleSet, QualificationAssessment,
+)
+from apps.crm.services.qualification import (
+    create_ruleset_version,
+    is_overdue as _is_overdue,
+    sla_state as _sla_state,
+    validate_config as validate_ruleset_config,
 )
 from core.models import User
 
@@ -427,9 +434,12 @@ class InquirySiteSerializer(serializers.ModelSerializer):
 
 class PublicInquiryListSerializer(serializers.ModelSerializer):
     assigned_to_name = serializers.SerializerMethodField()
+    assessed_by_name = serializers.SerializerMethodField()
     converted_lead_code = serializers.CharField(
         source="converted_lead.code", read_only=True, allow_null=True,
     )
+    is_overdue = serializers.SerializerMethodField()
+    sla_state = serializers.SerializerMethodField()
 
     class Meta:
         model = PublicInquiry
@@ -440,6 +450,11 @@ class PublicInquiryListSerializer(serializers.ModelSerializer):
             "province", "installation_type", "contract_type", "financing_type",
             "assigned_to", "assigned_to_name",
             "converted_lead", "converted_lead_code",
+            # DEV-06 cached qualification snapshot + SLA
+            "qualification_status", "priority_score", "priority_tier",
+            "complexity_score", "complexity_tier", "track", "ruleset_version",
+            "assessed_at", "assessed_by", "assessed_by_name",
+            "assigned_at", "sla_due_at", "is_overdue", "sla_state",
             "created_at", "updated_at",
         ]
         read_only_fields = fields
@@ -449,10 +464,23 @@ class PublicInquiryListSerializer(serializers.ModelSerializer):
             return None
         return obj.assigned_to.full_name or obj.assigned_to.email
 
+    def get_assessed_by_name(self, obj):
+        if not obj.assessed_by:
+            return None
+        return obj.assessed_by.full_name or obj.assessed_by.email
+
+    def get_is_overdue(self, obj):
+        return _is_overdue(obj)
+
+    def get_sla_state(self, obj):
+        return _sla_state(obj)
+
 
 class PublicInquiryDetailSerializer(PublicInquiryListSerializer):
     sites = InquirySiteSerializer(many=True, read_only=True)
     converted_by_name = serializers.SerializerMethodField()
+    latest_assessment = serializers.SerializerMethodField()
+    assessments = serializers.SerializerMethodField()
 
     class Meta(PublicInquiryListSerializer.Meta):
         fields = PublicInquiryListSerializer.Meta.fields + [
@@ -460,6 +488,9 @@ class PublicInquiryDetailSerializer(PublicInquiryListSerializer):
             "province_distribution", "sites",
             "consent_given", "consent_version", "consent_at", "consent_policy_url",
             "admin_notes", "converted_by", "converted_by_name", "converted_at",
+            # DEV-06 awaiting-info + assessment history
+            "awaiting_info_at", "info_request_note", "info_requested_fields",
+            "latest_assessment", "assessments",
         ]
         read_only_fields = fields
 
@@ -467,6 +498,16 @@ class PublicInquiryDetailSerializer(PublicInquiryListSerializer):
         if not obj.converted_by:
             return None
         return obj.converted_by.full_name or obj.converted_by.email
+
+    def get_latest_assessment(self, obj):
+        latest = obj.assessments.first()
+        if latest is None:
+            return None
+        return QualificationAssessmentSerializer(latest).data
+
+    def get_assessments(self, obj):
+        qs = obj.assessments.all()[:20]
+        return QualificationAssessmentSerializer(qs, many=True).data
 
 
 class PublicInquiryUpdateSerializer(serializers.ModelSerializer):
@@ -513,3 +554,127 @@ class InquiryConvertSerializer(serializers.Serializer):
             owner_field.queryset = tenant.users.filter(is_active=True).order_by("id")
         else:
             owner_field.queryset = User.objects.none()
+
+
+# ===== Qualification rules, assessments, SLA & funnel (DEV-06) =====
+
+
+class QualificationRuleSetSerializer(serializers.ModelSerializer):
+    created_by_name = serializers.SerializerMethodField()
+    ruleset_version = serializers.IntegerField(source="version", read_only=True)
+
+    class Meta:
+        model = QualificationRuleSet
+        fields = [
+            "id", "version", "ruleset_version", "name", "config",
+            "is_active", "created_by", "created_by_name", "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_created_by_name(self, obj):
+        if not obj.created_by:
+            return None
+        return obj.created_by.full_name or obj.created_by.email
+
+
+class QualificationRuleSetCreateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    config = serializers.JSONField()
+
+    def validate_config(self, value):
+        try:
+            validate_ruleset_config(value)
+        except ValueError as exc:
+            raise serializers.ValidationError(str(exc))
+        return value
+
+    def create(self, validated_data):
+        request = self.context.get("request")
+        actor = getattr(request, "user", None)
+        return create_ruleset_version(
+            validated_data["config"],
+            actor=actor,
+            name=validated_data.get("name", ""),
+        )
+
+
+class QualificationAssessmentSerializer(serializers.ModelSerializer):
+    inquiry_reference = serializers.CharField(source="inquiry.reference", read_only=True)
+    assessed_by_name = serializers.SerializerMethodField()
+    is_manual_override = serializers.SerializerMethodField()
+    eligibility_display = serializers.CharField(
+        source="get_eligibility_status_display", read_only=True
+    )
+
+    class Meta:
+        model = QualificationAssessment
+        fields = [
+            "id", "inquiry", "inquiry_reference",
+            "ruleset", "ruleset_version",
+            "eligibility_status", "eligibility_display", "eligible",
+            "gates", "missing_fields",
+            "priority_score", "priority_tier", "priority_breakdown",
+            "complexity_score", "complexity_tier", "complexity_breakdown",
+            "track", "track_auto", "track_reason", "is_manual_override",
+            "requires_human_review", "notes",
+            "assessed_by", "assessed_by_name", "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_assessed_by_name(self, obj):
+        if not obj.assessed_by:
+            return None
+        return obj.assessed_by.full_name or obj.assessed_by.email
+
+    def get_is_manual_override(self, obj):
+        return obj.track_reason == "manual_override" and obj.track != obj.track_auto
+
+
+class QualificationAssessSerializer(serializers.Serializer):
+    notes = serializers.CharField(required=False, allow_blank=True, default="", max_length=2000)
+    track_override = serializers.ChoiceField(
+        choices=["fast", "detailed"],
+        required=False, allow_blank=True, allow_null=True,
+    )
+    assign_to = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.none(), required=False, allow_null=True,
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        tenant = self.context.get("tenant")
+        field = self.fields["assign_to"]
+        if tenant is not None:
+            field.queryset = tenant.users.filter(is_active=True).order_by("id")
+        else:
+            field.queryset = User.objects.none()
+
+
+class InquiryRequestInfoSerializer(serializers.Serializer):
+    note = serializers.CharField(max_length=2000)
+    fields = serializers.ListField(
+        child=serializers.CharField(max_length=100), required=False, default=list,
+    )
+
+    def validate_note(self, value):
+        value = (value or "").strip()
+        if not value:
+            raise serializers.ValidationError("متن درخواست اطلاعات الزامی است.")
+        return value
+
+
+class BulkAssessSerializer(serializers.Serializer):
+    ids = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        max_length=100,
+    )
+
+    def validate_ids(self, value):
+        seen = []
+        for item in value:
+            if item not in seen:
+                seen.append(item)
+        if not seen:
+            raise serializers.ValidationError("فهرست شناسه‌ها خالی است.")
+        return seen
