@@ -169,3 +169,26 @@ class SiteAdmin(admin.ModelAdmin):
     list_filter = ("status", "installation_type", "tenant", "province")
     search_fields = ("code", "name", "province", "city", "program__code")
     readonly_fields = ("code", "total_capacity_kw", "created_at", "updated_at")
+
+
+@admin.register(models.DeliveryRecord)
+class DeliveryRecordAdmin(admin.ModelAdmin):
+    list_display = (
+        "id", "project", "site", "status", "progress_pct",
+        "started_at", "installed_at", "commissioned_at", "handed_over_at",
+        "tenant", "created_at",
+    )
+    list_filter = ("status", "tenant")
+    search_fields = ("project__code", "site__code", "notes")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(models.InstallationUnit)
+class InstallationUnitAdmin(admin.ModelAdmin):
+    list_display = (
+        "id", "delivery", "unit_type", "serial_number", "quantity",
+        "status", "installed_at", "verified_at", "tenant",
+    )
+    list_filter = ("status", "unit_type", "tenant")
+    search_fields = ("serial_number", "delivery__project__code", "delivery__site__code")
+    readonly_fields = ("created_at", "updated_at")

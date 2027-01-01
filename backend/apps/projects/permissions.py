@@ -116,3 +116,9 @@ class SiteAccessPermission(BasePermission):
             getattr(role, "can_create_project", False)
             or getattr(role, "can_edit_project", False)
         )
+
+
+class DeliveryAccessPermission(SiteAccessPermission):
+    """DEV-08b: same as SiteAccessPermission + `units` as read action."""
+
+    READ_ACTIONS = {"list", "retrieve", "units"}

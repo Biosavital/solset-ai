@@ -121,3 +121,24 @@ tags: [adr, decisions]
   - Project created in `Project.Status.DRAFT`; workflow submission out of scope.
   - `object_id=None` is a new audit pattern — traceability via `object_code` + `changes['project_id']`.
   - No frontend in DEV-08a (deferred to DEV-08b).
+
+---
+
+## ADR-028: DEV-08b — Delivery records, Installation Units & Portal Delivery API
+
+- **Status:** Accepted (DEV-08b, 2026-01-02)
+- **Context:** After Lead→Project conversion (ADR-027), the delivery phase needs per-site delivery tracking, installation units with a pending→installed→verified lifecycle, and read-only client portal visibility. Frontend is deferred to DEV-09.
+- **Decision:**
+  - `DeliveryRecord` has `tenant`, denormalized `project` (`PROTECT`, derived by the service from `Site.program → project` or `Site.lead → project`), `site` (`PROTECT`), status state machine (`planned`, `in_progress`, `installed`, `commissioned`, `handed_over`, `on_hold`, `cancelled`), milestone timestamps, `progress_pct` (0–100), notes and audit user FKs (`SET_NULL`). No `code` field — id only.
+  - Partial unique constraint allows one active delivery per site (`planned/in_progress/on_hold/installed/commissioned`); handed-over/cancelled sites may receive a new delivery.
+  - `InstallationUnit` belongs to a delivery (CASCADE) with tenant guard, unit types (panel/inverter/battery/mounting/cabling/meter/other), quantity > 0 check, optional serial number only when quantity ≤ 1, and `installed_by`/`verified_by` `SET_NULL` to preserve unit history if users are deleted.
+  - Site→Project derivation conflicts (none or multiple projects) return deterministic `400 site`.
+  - Services (`apps/projects/services/delivery.py`) are atomic, lock the main record with `select_for_update`, write `AuditLog` only after a successful state change, and roll back the whole transaction if audit fails. Tenant guards enforce delivery/site/project/unit tenant consistency at service level.
+  - `verify_unit` requires both unit status `installed` and `installed_at` recorded.
+  - Internal API: `/api/deliveries/` (list/retrieve/create/transition/units) and `/api/installation-units/` (list/retrieve/create/install/verify/destroy), guarded by `DeliveryAccessPermission(SiteAccessPermission)` with `READ_ACTIONS = {"list", "retrieve", "units"}`.
+  - Portal API: read-only `@action`s on `PortalProjectViewSet` nested under project code: `deliveries`, `deliveries/{id}`, `deliveries/{id}/units`. Draft projects and foreign clients remain excluded through existing `get_queryset`; portal serializers omit `serial_number`.
+  - No `core` migration / no `can_view_own_projects` permission (dropped; portal auth stays Client JWT `request._client`).
+- **Consequences:**
+  - `projects` migration `0010_delivery_and_installation_unit` reversible `0009 → 0010 → 0009 → 0010`.
+  - Portal delivery endpoints are GET-only; POST/PUT/PATCH/DELETE return 405.
+  - Frontend for delivery/portal delivery remains deferred to DEV-09.

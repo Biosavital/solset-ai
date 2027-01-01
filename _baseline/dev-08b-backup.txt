@@ -1,0 +1,25 @@
+======================================================================
+BACKUP — 2027-01-02 00:34:32
+======================================================================
+
+[1/5] Database
+  ✓ db.sqlite3  (1.15 MB)
+[2/5] Config files
+  ✓ .env
+[3/5] Media files
+  ✓ media/  (3 files, 2.78 MB)
+[4/5] Source code (excl. venv, node_modules, __pycache__)
+  ✓ source/  (352 files, 5.33 MB)
+[5/5] Creating zip archive
+  ✓ solset-backup-20270102_003432.zip  (6.39 MB)
+
+======================================================================
+BACKUP COMPLETE
+======================================================================
+  Directory: D:\solset-ir\source\_backups\20270102_003432
+  Zip file:  D:\solset-ir\source\_backups\solset-backup-20270102_003432.zip
+  Size:      6.39 MB
+
+Next time:
+  python _scripts\backup.py --note "before-something"
+======================================================================

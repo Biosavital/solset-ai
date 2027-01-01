@@ -6,6 +6,7 @@ from apps.projects.models import (
     Ticket, TicketMessage, MeetingRequest,
     ProcurementItem, ProgressSnapshot,
     Program, Package, Site,
+    DeliveryRecord, InstallationUnit,
 )
 from apps.workflow.models import WorkflowLog
 from apps.crm.models import Lead
@@ -881,3 +882,180 @@ class SiteMapSerializer(serializers.ModelSerializer):
 
     def get_lead_title(self, obj):
         return obj.lead.title if obj.lead_id else None
+
+
+# ---------------------------------------------------------------------------
+# DEV-08b — Delivery & Installation Units
+# ---------------------------------------------------------------------------
+
+
+class DeliveryRecordSerializer(serializers.ModelSerializer):
+    """Internal delivery payload (includes identifiers and unit count)."""
+
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+    project_code = serializers.SerializerMethodField()
+    site_code = serializers.SerializerMethodField()
+    units_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = DeliveryRecord
+        fields = (
+            "id", "tenant", "project", "project_code", "site", "site_code",
+            "status", "status_label",
+            "started_at", "installed_at", "commissioned_at", "handed_over_at",
+            "progress_pct", "notes", "units_count",
+            "created_by", "updated_by", "created_at", "updated_at",
+        )
+        read_only_fields = fields
+
+    def get_project_code(self, obj):
+        return obj.project.code if obj.project_id else None
+
+    def get_site_code(self, obj):
+        return obj.site.code if obj.site_id else None
+
+    def get_units_count(self, obj):
+        return obj.units.count()
+
+
+class InstallationUnitSerializer(serializers.ModelSerializer):
+    """Internal installation unit payload (includes serial number)."""
+
+    unit_type_label = serializers.CharField(
+        source="get_unit_type_display", read_only=True,
+    )
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+    installed_by_email = serializers.SerializerMethodField()
+    verified_by_email = serializers.SerializerMethodField()
+
+    class Meta:
+        model = InstallationUnit
+        fields = (
+            "id", "tenant", "delivery", "unit_type", "unit_type_label",
+            "serial_number", "quantity", "status", "status_label",
+            "installed_at", "installed_by", "installed_by_email",
+            "verified_at", "verified_by", "verified_by_email",
+            "notes", "created_at", "updated_at",
+        )
+        read_only_fields = fields
+
+    def get_installed_by_email(self, obj):
+        return obj.installed_by.email if obj.installed_by_id else None
+
+    def get_verified_by_email(self, obj):
+        return obj.verified_by.email if obj.verified_by_id else None
+
+
+class PortalInstallationUnitSerializer(serializers.ModelSerializer):
+    """Portal unit payload — hides serial_number (privacy, Q12)."""
+
+    unit_type_label = serializers.CharField(
+        source="get_unit_type_display", read_only=True,
+    )
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+
+    class Meta:
+        model = InstallationUnit
+        fields = (
+            "id", "unit_type", "unit_type_label",
+            "quantity", "status", "status_label",
+            "installed_at", "verified_at", "notes",
+            "created_at", "updated_at",
+        )
+        read_only_fields = fields
+
+
+class PortalDeliverySerializer(serializers.ModelSerializer):
+    """Portal delivery payload — read-only, nested units without serials."""
+
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+    units = PortalInstallationUnitSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = DeliveryRecord
+        fields = (
+            "id", "status", "status_label",
+            "started_at", "installed_at", "commissioned_at", "handed_over_at",
+            "progress_pct", "notes", "units",
+            "created_at", "updated_at",
+        )
+        read_only_fields = fields
+
+
+class DeliveryCreateSerializer(serializers.Serializer):
+    site = serializers.IntegerField(required=False)
+    site_id = serializers.IntegerField(required=False)
+    notes = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        site = attrs.get("site")
+        site_id = attrs.get("site_id")
+        if site is not None and site_id is not None and site != site_id:
+            raise serializers.ValidationError({
+                "site_id": "شناسه‌های site و site_id یکسان نیستند.",
+            })
+        resolved = site if site is not None else site_id
+        if resolved is None:
+            raise serializers.ValidationError({
+                "site": "شناسه Site الزامی است.",
+            })
+        attrs["site_id"] = resolved
+        attrs["notes"] = (attrs.get("notes") or "").strip()
+        return attrs
+
+
+class DeliveryTransitionSerializer(serializers.Serializer):
+    to_status = serializers.CharField(required=False)
+    status = serializers.CharField(required=False)
+    note = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        target = attrs.get("to_status")
+        status = attrs.get("status")
+        if target and status and target != status:
+            raise serializers.ValidationError({
+                "status": "مقادیر to_status و status یکسان نیستند.",
+            })
+        resolved = (target or status or "").strip()
+        if not resolved:
+            raise serializers.ValidationError({
+                "status": "وضعیت مقصد الزامی است.",
+            })
+        attrs["to_status"] = resolved
+        attrs["note"] = (attrs.get("note") or "").strip()
+        return attrs
+
+
+class InstallationUnitCreateSerializer(serializers.Serializer):
+    delivery = serializers.IntegerField(required=False)
+    delivery_id = serializers.IntegerField(required=False)
+    unit_type = serializers.ChoiceField(choices=InstallationUnit.UnitType.choices)
+    quantity = serializers.DecimalField(
+        max_digits=10, decimal_places=2, min_value=Decimal("0.01"),
+        required=False, default=Decimal("1"),
+    )
+    serial_number = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, default="",
+    )
+    notes = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        delivery = attrs.get("delivery")
+        delivery_id = attrs.get("delivery_id")
+        if (
+            delivery is not None
+            and delivery_id is not None
+            and delivery != delivery_id
+        ):
+            raise serializers.ValidationError({
+                "delivery_id": "شناسه‌های delivery و delivery_id یکسان نیستند.",
+            })
+        resolved = delivery if delivery is not None else delivery_id
+        if resolved is None:
+            raise serializers.ValidationError({
+                "delivery": "شناسه Delivery الزامی است.",
+            })
+        attrs["delivery_id"] = resolved
+        attrs["serial_number"] = (attrs.get("serial_number") or "").strip()
+        attrs["notes"] = (attrs.get("notes") or "").strip()
+        return attrs

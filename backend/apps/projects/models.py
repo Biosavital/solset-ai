@@ -706,3 +706,123 @@ class Site(models.Model):
                 Decimal(self.capacity_per_unit_kw) * int(self.unit_count)
             ).quantize(Decimal("0.01"))
         super().save(*args, **kwargs)
+
+
+class DeliveryRecord(models.Model):
+    class Status(models.TextChoices):
+        PLANNED = "planned", "برنامه‌ریزی‌شده"
+        IN_PROGRESS = "in_progress", "در حال اجرا"
+        INSTALLED = "installed", "نصب‌شده"
+        COMMISSIONED = "commissioned", "راه‌اندازی‌شده"
+        HANDED_OVER = "handed_over", "تحویل‌شده"
+        ON_HOLD = "on_hold", "متوقف موقت"
+        CANCELLED = "cancelled", "لغوشده"
+
+    tenant = models.ForeignKey("core.Tenant", on_delete=models.CASCADE)
+    project = models.ForeignKey(
+        Project, on_delete=models.PROTECT, related_name="deliveries",
+    )
+    site = models.ForeignKey(
+        Site, on_delete=models.PROTECT, related_name="deliveries",
+    )
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.PLANNED,
+    )
+    started_at = models.DateTimeField(null=True, blank=True)
+    installed_at = models.DateTimeField(null=True, blank=True)
+    commissioned_at = models.DateTimeField(null=True, blank=True)
+    handed_over_at = models.DateTimeField(null=True, blank=True)
+    progress_pct = models.PositiveSmallIntegerField(default=0)
+    notes = models.TextField(blank=True, default="")
+    created_by = models.ForeignKey(
+        "core.User", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="created_deliveries",
+    )
+    updated_by = models.ForeignKey(
+        "core.User", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="updated_deliveries",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["site"],
+                condition=models.Q(status__in=[
+                    "planned", "in_progress", "on_hold",
+                    "installed", "commissioned",
+                ]),
+                name="uniq_active_delivery_per_site",
+            ),
+            models.CheckConstraint(
+                check=models.Q(progress_pct__gte=0, progress_pct__lte=100),
+                name="delivery_progress_pct_range",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Delivery {self.id} ({self.site.code if self.site_id else '?'}) — {self.status}"
+
+
+class InstallationUnit(models.Model):
+    class UnitType(models.TextChoices):
+        PANEL = "panel", "پنل"
+        INVERTER = "inverter", "اینورتر"
+        BATTERY = "battery", "باتری"
+        MOUNTING = "mounting", "سازه"
+        CABLING = "cabling", "کابل‌کشی"
+        METER = "meter", "کنتور"
+        OTHER = "other", "سایر"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "در انتظار"
+        INSTALLED = "installed", "نصب‌شده"
+        VERIFIED = "verified", "تأییدشده"
+
+    tenant = models.ForeignKey("core.Tenant", on_delete=models.CASCADE)
+    delivery = models.ForeignKey(
+        DeliveryRecord, on_delete=models.CASCADE, related_name="units",
+    )
+    unit_type = models.CharField(max_length=16, choices=UnitType.choices)
+    serial_number = models.CharField(max_length=100, blank=True, default="")
+    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=1)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.PENDING,
+    )
+    installed_at = models.DateTimeField(null=True, blank=True)
+    installed_by = models.ForeignKey(
+        "core.User", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="installed_units",
+    )
+    verified_at = models.DateTimeField(null=True, blank=True)
+    verified_by = models.ForeignKey(
+        "core.User", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="verified_units",
+    )
+    notes = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(quantity__gt=0),
+                name="unit_quantity_positive",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if (self.quantity or 0) > 1 and (self.serial_number or "").strip():
+            errors["serial_number"] = "برای quantity>1 نباید serial_number ثبت شود."
+        if self.delivery_id and self.tenant_id and self.delivery.tenant_id != self.tenant_id:
+            errors["tenant"] = "Delivery در همان tenant نیست."
+        if errors:
+            raise ValidationError(errors)
+
+    def __str__(self):
+        return f"Unit {self.id} ({self.unit_type}) — {self.status}"

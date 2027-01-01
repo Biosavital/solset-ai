@@ -13,8 +13,11 @@ from rest_framework.response import Response
 from apps.projects.models import (
     Project, Ticket, MeetingRequest, TicketMessage, Document,
     Program, Package, Site,
+    DeliveryRecord, InstallationUnit,
 )
-from apps.projects.permissions import IsInternalUser, SiteAccessPermission
+from apps.projects.permissions import (
+    DeliveryAccessPermission, IsInternalUser, SiteAccessPermission,
+)
 from apps.projects.serializers import (
     ProjectSerializer, ProjectDetailSerializer,
     MilestoneSerializer, DocumentSerializer, PaymentSerializer,
@@ -22,6 +25,13 @@ from apps.projects.serializers import (
     ProcurementItemSerializer, ProgressSnapshotSerializer,
     TransitionInputSerializer, MeetingTransitionInputSerializer,
     ProgramSerializer, PackageSerializer, SiteSerializer, SiteMapSerializer,
+    DeliveryRecordSerializer, InstallationUnitSerializer,
+    DeliveryCreateSerializer, DeliveryTransitionSerializer,
+    InstallationUnitCreateSerializer,
+)
+from apps.projects.services.delivery import (
+    add_installation_unit, create_delivery, delete_unit,
+    install_unit, transition_delivery, verify_unit,
 )
 from apps.projects.services.sites import adopt_lead_sites
 from core.audit import log_audit
@@ -673,3 +683,168 @@ class SiteViewSet(
             "by_province": by_province,
             "by_status": by_status,
         })
+
+
+# ===== DEV-08b: Delivery + Installation Units API =====
+
+
+class DeliveryViewSet(viewsets.ReadOnlyModelViewSet):
+    """DeliveryRecord CRUD-lite: list/retrieve/create + transition + units."""
+
+    serializer_class = DeliveryRecordSerializer
+    permission_classes = [IsAuthenticated, DeliveryAccessPermission]
+
+    def get_queryset(self):
+        qs = DeliveryRecord.objects.all().select_related(
+            "tenant", "project", "site", "created_by", "updated_by",
+        )
+        qs = _tenant_scoped(qs, self.request.user)
+        if self.action == "list":
+            params = self.request.query_params
+            status_filter = params.get("status")
+            if status_filter:
+                qs = qs.filter(status=status_filter)
+            site = params.get("site") or params.get("site_id")
+            if site:
+                if not str(site).isdigit():
+                    return qs.none()
+                qs = qs.filter(site_id=int(site))
+            project = params.get("project") or params.get("project_code")
+            if project:
+                query = Q(project__code=project)
+                try:
+                    query |= Q(project_id=uuid.UUID(str(project)))
+                except (ValueError, TypeError):
+                    pass
+                qs = qs.filter(query)
+        return qs
+
+    def create(self, request, *args, **kwargs):
+        ser = DeliveryCreateSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        delivery = create_delivery(
+            site_id=ser.validated_data["site_id"],
+            user=request.user,
+            request=request,
+            notes=ser.validated_data.get("notes", ""),
+        )
+        return Response(
+            DeliveryRecordSerializer(
+                delivery, context=self.get_serializer_context(),
+            ).data,
+            status=201,
+        )
+
+    @action(detail=True, methods=["get"])
+    def units(self, request, pk=None):
+        delivery = self.get_object()
+        units = delivery.units.select_related(
+            "installed_by", "verified_by", "tenant",
+        )
+        return Response(
+            InstallationUnitSerializer(
+                units, many=True, context=self.get_serializer_context(),
+            ).data,
+        )
+
+    @action(detail=True, methods=["post"])
+    def transition(self, request, pk=None):
+        delivery = self.get_object()
+        ser = DeliveryTransitionSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        updated = transition_delivery(
+            delivery_id=delivery.pk,
+            to_status=ser.validated_data["to_status"],
+            user=request.user,
+            note=ser.validated_data.get("note", ""),
+            request=request,
+        )
+        return Response(
+            DeliveryRecordSerializer(
+                updated, context=self.get_serializer_context(),
+            ).data,
+        )
+
+
+class InstallationUnitViewSet(viewsets.ReadOnlyModelViewSet):
+    """InstallationUnit lifecycle: list/retrieve/create + install/verify/delete."""
+
+    serializer_class = InstallationUnitSerializer
+    permission_classes = [IsAuthenticated, DeliveryAccessPermission]
+
+    def get_queryset(self):
+        qs = InstallationUnit.objects.all().select_related(
+            "tenant", "delivery", "delivery__project", "delivery__site",
+            "installed_by", "verified_by",
+        )
+        qs = _tenant_scoped(qs, self.request.user)
+        if self.action == "list":
+            params = self.request.query_params
+            delivery = params.get("delivery") or params.get("delivery_id")
+            if delivery:
+                if not str(delivery).isdigit():
+                    return qs.none()
+                qs = qs.filter(delivery_id=int(delivery))
+            status_filter = params.get("status")
+            if status_filter:
+                qs = qs.filter(status=status_filter)
+            unit_type = params.get("unit_type")
+            if unit_type:
+                qs = qs.filter(unit_type=unit_type)
+            project = params.get("project") or params.get("project_code")
+            if project:
+                query = Q(delivery__project__code=project)
+                try:
+                    query |= Q(delivery__project_id=uuid.UUID(str(project)))
+                except (ValueError, TypeError):
+                    pass
+                qs = qs.filter(query)
+        return qs
+
+    def create(self, request, *args, **kwargs):
+        ser = InstallationUnitCreateSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        unit = add_installation_unit(
+            delivery_id=ser.validated_data["delivery_id"],
+            unit_type=ser.validated_data["unit_type"],
+            quantity=ser.validated_data.get("quantity", Decimal("1")),
+            serial_number=ser.validated_data.get("serial_number", ""),
+            notes=ser.validated_data.get("notes", ""),
+            user=request.user,
+            request=request,
+        )
+        return Response(
+            InstallationUnitSerializer(
+                unit, context=self.get_serializer_context(),
+            ).data,
+            status=201,
+        )
+
+    @action(detail=True, methods=["post"])
+    def install(self, request, pk=None):
+        unit = self.get_object()
+        updated = install_unit(
+            unit_id=unit.pk, user=request.user, request=request,
+        )
+        return Response(
+            InstallationUnitSerializer(
+                updated, context=self.get_serializer_context(),
+            ).data,
+        )
+
+    @action(detail=True, methods=["post"])
+    def verify(self, request, pk=None):
+        unit = self.get_object()
+        updated = verify_unit(
+            unit_id=unit.pk, user=request.user, request=request,
+        )
+        return Response(
+            InstallationUnitSerializer(
+                updated, context=self.get_serializer_context(),
+            ).data,
+        )
+
+    def destroy(self, request, *args, **kwargs):
+        unit = self.get_object()
+        delete_unit(unit_id=unit.pk, user=request.user, request=request)
+        return Response(status=204)

@@ -11,6 +11,7 @@ from apps.projects.serializers import (
     MilestoneSerializer, DocumentSerializer,
     TicketSerializer, TicketMessageSerializer, MeetingRequestSerializer,
     PortalProcurementItemSerializer, PortalProgressSnapshotSerializer,
+    PortalDeliverySerializer, PortalInstallationUnitSerializer,
 )
 
 
@@ -155,3 +156,38 @@ class PortalProjectViewSet(viewsets.ReadOnlyModelViewSet):
             purpose=purpose,
         )
         return Response(MeetingRequestSerializer(mr).data, status=201)
+
+    # ----- DEV-08b: read-only portal delivery endpoints (Q4/Q5/Q12) -----
+
+    @action(detail=True, methods=["get"])
+    def deliveries(self, request, code=None):
+        """Delivery records for this published project (units nested)."""
+        project = self.get_object()
+        qs = project.deliveries.prefetch_related("units").order_by("-created_at")
+        return Response(PortalDeliverySerializer(qs, many=True).data)
+
+    @action(
+        detail=True, methods=["get"],
+        url_path=r"deliveries/(?P<delivery_id>\d+)",
+    )
+    def delivery_detail(self, request, code=None, delivery_id=None):
+        project = self.get_object()
+        delivery = (
+            project.deliveries.prefetch_related("units")
+            .filter(pk=delivery_id).first()
+        )
+        if not delivery:
+            return Response({"detail": "delivery not found"}, status=404)
+        return Response(PortalDeliverySerializer(delivery).data)
+
+    @action(
+        detail=True, methods=["get"],
+        url_path=r"deliveries/(?P<delivery_id>\d+)/units",
+    )
+    def delivery_units(self, request, code=None, delivery_id=None):
+        project = self.get_object()
+        delivery = project.deliveries.filter(pk=delivery_id).first()
+        if not delivery:
+            return Response({"detail": "delivery not found"}, status=404)
+        units = delivery.units.all()
+        return Response(PortalInstallationUnitSerializer(units, many=True).data)
