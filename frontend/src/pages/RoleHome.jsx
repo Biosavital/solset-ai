@@ -13,6 +13,7 @@ import { TimeWeatherCard } from '../components/widgets/TimeWeather'
 import { Skeleton, StatCard } from '../components/widgets/Widgets'
 import BlockRenderer from '../components/home/BlockRenderer'
 import InquiryFunnel from '../components/dashboard/InquiryFunnel'
+import ManagementOverview from '../components/dashboard/ManagementOverview'
 
 function QuickActions({ actions, user }) {
   const items = []
@@ -243,6 +244,9 @@ export default function RoleHome() {
 
       {/* DEV-06: inquiry funnel + capacity widget */}
       {canAny(user, ['can_create_project', 'can_edit_project']) && <InquiryFunnel />}
+
+      {/* DEV-09: management overview (per-tenant) */}
+      {can(user, 'can_view_all_projects') && <ManagementOverview />}
 
       {/* Role-specific blocks */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
