@@ -299,6 +299,7 @@ class PortalProjectDetailSerializer(PortalProjectSerializer):
     meeting_requests_count = serializers.SerializerMethodField()
     procurement_count = serializers.SerializerMethodField()
     reports_count = serializers.SerializerMethodField()
+    delivery_count = serializers.SerializerMethodField()
     overall_progress = serializers.SerializerMethodField()
     weighted_progress = serializers.FloatField(read_only=True, allow_null=True)
 
@@ -307,7 +308,7 @@ class PortalProjectDetailSerializer(PortalProjectSerializer):
             "description",
             "milestones_count", "documents_count", "documents_client_count",
             "payments_count", "tickets_count", "meeting_requests_count",
-            "procurement_count", "reports_count",
+            "procurement_count", "reports_count", "delivery_count",
             "overall_progress", "weighted_progress",
             # ❌ delay_cause حذف
         )
@@ -339,6 +340,9 @@ class PortalProjectDetailSerializer(PortalProjectSerializer):
 
     def get_reports_count(self, obj):
         return obj.progress_snapshots.count()
+
+    def get_delivery_count(self, obj):
+        return obj.deliveries.count()
 
     def get_overall_progress(self, obj):
         return obj.overall_progress

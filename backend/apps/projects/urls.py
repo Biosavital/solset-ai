@@ -1,5 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+from apps.projects.dashboard_views import ManagementOverviewView
 from apps.projects.views import (
     ProjectViewSet, TicketViewSet, MeetingRequestViewSet, DocumentViewSet,
     ProgramViewSet, PackageViewSet, SiteViewSet,
@@ -19,4 +20,11 @@ router.register(
     "installation-units", InstallationUnitViewSet, basename="installation-unit",
 )
 
-urlpatterns = [path("", include(router.urls))]
+urlpatterns = [
+    path(
+        "dashboard/management/overview/",
+        ManagementOverviewView.as_view(),
+        name="dashboard-management-overview",
+    ),
+    path("", include(router.urls)),
+]
