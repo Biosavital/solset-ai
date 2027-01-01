@@ -1,0 +1,8 @@
+phase: DEV-08a complete — Lead→Project conversion (BR-08-01) ≈373 tests; next DEV-08b
+overallPercent: 57 (89/156)
+sessions: 12
+R2-CONVERSION percent=100 status=done items=3 done=3 ids=DLV-CONV-01,DLV-CONV-02,DLV-CONV-03
+DEVELOPER-EXECUTION percent=83 status=in-progress items=12 done=10 dev08={"id":"DEV-08a","name":"Lead-to-Project idempotent (BR-08-01 Option C)","done":true}
+lastSession: {"date":"2027-01-02","summary":"DEV-08a — Lead→Project conversion (BR-08-01 Option C): Project.code=Lead.code verbatim, Project.contract + migration projects 0009 reversible, active/signed Contract with persisted contract_number, atomic idempotent service with 400/409 conflicts and AuditLog, POST /api/crm/leads/{id}/convert/, 32 new tests (373 total), ADR-027. R2-CONVERSION 100% (3/3). Developer Execution 83% (10/12). Overall 57%."}
+EXIT=0
+Elapsed=0.10s

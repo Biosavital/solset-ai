@@ -8,8 +8,8 @@
 
 window.PROGRESS = {
   project: "Solset-IR",
-  updated: "2027-01-01",
-  phase: "DEV-07a+07b complete — Engineering + Commercial (≈345 tests); next DEV-08",
+  updated: "2027-01-02",
+  phase: "DEV-08a complete — Lead→Project conversion (BR-08-01) ≈373 tests; next DEV-08b",
   overallPercent: 0,
   scopeNote: "درصد کلی از روی کارهای این برنامه محاسبه می‌شود؛ وجود کد با تأیید QA یکسان نیست. مواردی که فقط در گزارش قبلی اعلام شده‌اند، تا اجرای مستقل تست و مشاهده شواهد، Accepted محسوب نمی‌شوند.",
 
@@ -313,6 +313,19 @@ window.PROGRESS = {
       next: "پس از Proposal/Contract؛ صرفاً کپی Lead به Project قابل قبول نیست.",
     },
     {
+      id: "R2-CONVERSION",
+      name: "R2 — Lead→Project Conversion (BR-08-01 Option C)",
+      percent: 100,
+      status: "done",
+      verification: "DEV-08a تکمیل شد — تبدیل Lead به Project با Project.code = Lead.code (reference_code) بدون بازتولید کد، الزام Contract با وضعیت active/signed و contract_number ثبت‌شده، بازاستفاده از Project.lead، افزودن Project.contract با مهاجرت برگشت‌پذیر projects 0009، سرویس اتمیک و idempotent با پاسخ‌های 201/200/400/409 و AuditLog (object_id=None)، endpoint تبدیل و 32 تست جدید (373 تست پاس) و ADR-027. تحویل/Delivery و ClientProjectAccess به DEV-08b موکول شد.",
+      items: [
+        { id: "DLV-CONV-01", name: "تبدیل Lead به Project با Project.code برابر Lead.reference_code (بدون کد تصادفی PRJ)", done: true },
+        { id: "DLV-CONV-02", name: "الزام Contract فعال/امضاشده با contract_number ثبت‌شده و رد قرارداد نامعتبر", done: true },
+        { id: "DLV-CONV-03", name: "idempotency، تضاد 409، کنترل tenant و AuditLog", done: true },
+      ],
+      next: "DEV-08b — Delivery/Handover (مدارک، تیم، ClientProjectAccess).",
+    },
+    {
       id: "R2-PM-DELIVERY",
       name: "R2 — Project Management, Delivery & Client Portal",
       percent: 36,
@@ -471,10 +484,10 @@ window.PROGRESS = {
     {
       id: "DEVELOPER-EXECUTION",
       name: "Developer Execution & Beta Release",
-      percent: 75,
+      percent: 83,
       status: "in-progress",
       includeInOverall: true,
-      verification: "DEV-00..06 + DEV-07a + DEV-07b کامل — 9/12. DEV-08..10 مانده. DEV-07b شامل Proposal/ProposalVersion/Approval، Contract/ContractPackage/ContractSite، شماره‌گذاری خودکار قرارداد، سرویس‌های تراکنشی و AuditLog، API/UI/چاپ، مجوز can_manage_commercial، مهاجرت‌های برگشت‌پذیر commercial 0001 و core 0011، و 42 تست جدید (341 tests، lint 0 errors، build موفق) است.",
+      verification: "DEV-00..06 + DEV-07a + DEV-07b + DEV-08a کامل — 10/12. DEV-08b/09/10 مانده. DEV-08a شامل تبدیل Lead→Project طبق BR-08-01 Option C، Project.code=Lead.code، Project.contract و مهاجرت برگشت‌پذیر projects 0009، سرویس اتمیک/idempotent با 400/409 و AuditLog، endpoint تبدیل، 32 تست جدید (373 tests) و ADR-027 است؛ Delivery/Handover در DEV-08b.",
       items: [
         { id: "DEV-00", name: "Repository baseline و ثبت خروجی واقعی تست‌های پایه", done: true },
         { id: "DEV-01", name: "Security / Production Gate", done: true },
@@ -485,11 +498,11 @@ window.PROGRESS = {
         { id: "DEV-06", name: "Qualification سه‌خروجی و rules versioning", done: true },
         { id: "DEV-07a", name: "Engineering — ارزیابی مهندسی، گزارش نسخه‌دار و پیوست‌ها (Beta)", done: true },
         { id: "DEV-07b", name: "Commercial — Proposal و Contract حداقل Beta", done: true },
-        { id: "DEV-08", name: "Lead-to-Project idempotent و Delivery", done: false },
+        { id: "DEV-08a", name: "Lead-to-Project idempotent (BR-08-01 Option C)", done: true },
         { id: "DEV-09", name: "Management Dashboard و Client Portal Beta", done: false },
         { id: "DEV-10", name: "QA، UAT، Backup/Restore و Beta Go/No-Go", done: false },
       ],
-      next: "DEV-08 — Lead-to-Project idempotent و Delivery؛ سپس DEV-09 (Dashboard/Portal) و DEV-10 (QA/UAT/Beta Go-No-Go).",
+      next: "DEV-08b — Delivery/Handover؛ سپس DEV-09 (Dashboard/Portal) و DEV-10 (QA/UAT/Beta Go-No-Go).",
     },
   ],
 
@@ -526,6 +539,7 @@ window.PROGRESS = {
     { date: "2026-12-31", summary: "DEV-06 — Qualification Rules (CRM-09..14): QualificationRuleSet/QualificationAssessment + rule engine (eligibility gates, priority/complexity, fast/detailed track, awaiting info, owner/SLA/overdue) + funnels + API + assessments/triage UI + InquiryFunnel widget + migrations 0010/0011 reversible + 50 new tests (276 total). R1-CRM 93% (14/15). Developer Execution 64% (7/11)." },
     { date: "2026-12-31", summary: "DEV-07a — Engineering: EngineeringAssessment + EngineeringReportVersion + EngineeringAttachment + lifecycle services (submit/approve/reject/publish/supersede/escalate) + authenticated downloads + member picker + migration 0001 reversible + 23 new tests (299 total) + EngineeringPage/Detail/Print view + nav + linked panels in Inquiry/Lead detail + ADR-025. R2-ENGINEERING 100% (7/7). Developer Execution 67% (8/12; DEV-07b Commercial pending). Overall 49%." },
     { date: "2027-01-01", summary: "DEV-07b — Commercial: apps.commercial (Proposal + ProposalVersion + Approval + Contract + ContractPackage + ContractSite) + anchor/target DB constraints + no-self-approval + contract number CN-{tenant_slug}-{YYYY}-{seq} + atomic services/audit + can_manage_commercial (core 0011) + migration commercial 0001 reversible + 42 new tests (341 total) + CommercialPage/ProposalDetail/ContractDetail + print view + nav + linked panels in Inquiry/Lead detail + ADR-026. R2-COMMERCIAL 100% (7/7). Developer Execution 75% (9/12). Overall 56%. lint 0 errors / build OK." },
+    { date: "2027-01-02", summary: "DEV-08a — Lead→Project conversion (BR-08-01 Option C): Project.code=Lead.code verbatim, Project.contract + migration projects 0009 reversible, active/signed Contract with persisted contract_number, atomic idempotent service with 400/409 conflicts and AuditLog, POST /api/crm/leads/{id}/convert/, 32 new tests (373 total), ADR-027. R2-CONVERSION 100% (3/3). Developer Execution 83% (10/12). Overall 57%." },
   ],
 };
 
