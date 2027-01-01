@@ -1,0 +1,61 @@
+$ python manage.py showmigrations projects
+projects
+ [X] 0001_initial
+ [X] 0002_document_actual_date_document_description_and_more
+ [X] 0003_meetingrequest_ticket_ticketmessage_and_more
+ [X] 0004_meetingrequest_requested_by_client_and_more
+ [X] 0005_ticketmessage_author_client_and_more
+ [X] 0006_milestone_weight_progresssnapshot_procurementitem_and_more
+ [X] 0007_alter_document_status
+ [X] 0008_program_package_site_and_more
+ [X] 0009_project_contract_and_code_length
+exit=0
+
+$ python manage.py migrate projects 0008 --noinput
+Operations to perform:
+  Target specific migration: 0008_program_package_site_and_more, from projects
+Running migrations:
+  Rendering model states... DONE
+  Unapplying projects.0009_project_contract_and_code_length... OK
+exit=0
+
+$ python manage.py showmigrations projects
+projects
+ [X] 0001_initial
+ [X] 0002_document_actual_date_document_description_and_more
+ [X] 0003_meetingrequest_ticket_ticketmessage_and_more
+ [X] 0004_meetingrequest_requested_by_client_and_more
+ [X] 0005_ticketmessage_author_client_and_more
+ [X] 0006_milestone_weight_progresssnapshot_procurementitem_and_more
+ [X] 0007_alter_document_status
+ [X] 0008_program_package_site_and_more
+ [ ] 0009_project_contract_and_code_length
+exit=0
+
+$ python manage.py migrate projects 0009 --noinput
+Operations to perform:
+  Target specific migration: 0009_project_contract_and_code_length, from projects
+Running migrations:
+  Applying projects.0009_project_contract_and_code_length... OK
+exit=0
+
+$ python manage.py showmigrations projects
+projects
+ [X] 0001_initial
+ [X] 0002_document_actual_date_document_description_and_more
+ [X] 0003_meetingrequest_ticket_ticketmessage_and_more
+ [X] 0004_meetingrequest_requested_by_client_and_more
+ [X] 0005_ticketmessage_author_client_and_more
+ [X] 0006_milestone_weight_progresssnapshot_procurementitem_and_more
+ [X] 0007_alter_document_status
+ [X] 0008_program_package_site_and_more
+ [X] 0009_project_contract_and_code_length
+exit=0
+
+$ python manage.py makemigrations --check --dry-run
+No changes detected
+exit=0
+
+$ python manage.py check
+System check identified no issues (0 silenced).
+exit=0

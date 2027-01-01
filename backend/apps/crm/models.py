@@ -90,6 +90,11 @@ class Lead(models.Model):
     def __str__(self):
         return f"{self.title} - {self.contact_name}"
 
+    @property
+    def reference_code(self):
+        """BR-08-01: read-only alias for the persistent business reference."""
+        return self.code
+
     def save(self, *args, **kwargs):
         if not self.code:
             tenant_code = 'BRD'

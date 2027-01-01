@@ -36,11 +36,12 @@ class LeadSerializer(serializers.ModelSerializer):
     client_name = serializers.CharField(
         source='client.full_name', read_only=True, allow_null=True
     )
+    reference_code = serializers.CharField(read_only=True)
 
     class Meta:
         model = Lead
         fields = [
-            'id', 'code', 'title', 'contact_name', 'phone',
+            'id', 'code', 'reference_code', 'title', 'contact_name', 'phone',
             'source', 'status', 'notes', 'owner',
             'tenant', 'tenant_name',
             'client', 'client_name',
@@ -49,9 +50,53 @@ class LeadSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at',
         ]
         read_only_fields = [
-            'id', 'code', 'owner', 'tenant', 'created_at', 'updated_at',
+            'id', 'code', 'reference_code', 'owner', 'tenant',
+            'created_at', 'updated_at',
         ]
 
+
+class LeadConvertSerializer(serializers.Serializer):
+    """BR-08-01: optional inputs for Lead→Project conversion.
+
+    Both ``contract``/``contract_id`` and ``client``/``client_id`` aliases
+    are accepted; ids are validated against tenant scope in the service.
+    """
+
+    name = serializers.CharField(
+        max_length=255, required=False, allow_blank=True, allow_null=True,
+    )
+    contract = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1,
+    )
+    contract_id = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1,
+    )
+    client = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1,
+    )
+    client_id = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1,
+    )
+
+    def validate(self, attrs):
+        for canonical, alias in (
+            ("contract_id", "contract"),
+            ("client_id", "client"),
+        ):
+            canonical_value = attrs.get(canonical)
+            alias_value = attrs.get(alias)
+            if (
+                canonical_value is not None
+                and alias_value is not None
+                and canonical_value != alias_value
+            ):
+                raise serializers.ValidationError({
+                    canonical: "شناسه ارسالی با نام جایگزین آن یکسان نیست.",
+                })
+            if canonical_value is None and alias_value is not None:
+                attrs[canonical] = alias_value
+            attrs.pop(alias, None)
+        return attrs
 
 
 class LeadCreateSerializer(serializers.ModelSerializer):

@@ -221,16 +221,25 @@ class ProjectDetailSerializer(ProjectSerializer):
     reports_count = serializers.SerializerMethodField()
     overall_progress = serializers.SerializerMethodField()
     weighted_progress = serializers.FloatField(read_only=True, allow_null=True)
+    contract_number = serializers.SerializerMethodField()
+    contract_status = serializers.SerializerMethodField()
 
     class Meta(ProjectSerializer.Meta):
         fields = ProjectSerializer.Meta.fields + (
             "description", "delay_cause",
-            "lead", "created_by",
+            "client", "lead", "contract", "contract_number", "contract_status",
+            "created_by",
             "milestones_count", "documents_count", "documents_client_count",
             "payments_count", "tickets_count", "meeting_requests_count",
             "procurement_count", "reports_count",
             "overall_progress", "weighted_progress",
         )
+
+    def get_contract_number(self, obj):
+        return obj.contract.contract_number if obj.contract_id else None
+
+    def get_contract_status(self, obj):
+        return obj.contract.status if obj.contract_id else None
 
     def get_milestones_count(self, obj):
         return obj.milestones.count()

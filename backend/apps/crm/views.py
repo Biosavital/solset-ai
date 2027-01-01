@@ -17,11 +17,13 @@ from apps.crm.models import (
 )
 from apps.crm.permissions import (
     InquiryAccessPermission,
+    LeadConversionPermission,
     QualificationRuleSetPermission,
 )
 from apps.crm.serializers import (
     LeadSerializer,
     LeadCreateSerializer,
+    LeadConvertSerializer,
     ActivitySerializer,
     ProjectLogSerializer,
     PublicInquiryAckSerializer,
@@ -47,6 +49,8 @@ from apps.crm.services.qualification import (
     sync_inquiry_after_update,
 )
 from apps.crm.throttles import PublicInquiryThrottle
+from apps.projects.serializers import ProjectDetailSerializer
+from apps.projects.services.handover import convert_lead_to_project
 from apps.projects.services.sites import materialize_inquiry_sites
 from core.audit import log_audit
 from core.models import Tenant
@@ -55,7 +59,7 @@ from core.plans import enforce_lead_limit
 
 class LeadViewSet(viewsets.ModelViewSet):
     serializer_class = LeadSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, LeadConversionPermission]
 
     def get_serializer_class(self):
         if self.action == "create":
@@ -113,6 +117,36 @@ class LeadViewSet(viewsets.ModelViewSet):
         enforce_lead_limit(self.request.user.tenant)
         serializer.save(owner=self.request.user, tenant=self.request.user.tenant)
 
+
+    @action(detail=True, methods=['post'])
+    def convert(self, request, pk=None):
+        """BR-08-01: convert a Lead into a Project preserving identifiers."""
+        lead = self.get_object()
+        serializer = LeadConvertSerializer(data=request.data or {})
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        project, created = convert_lead_to_project(
+            lead_id=lead.pk,
+            user=request.user,
+            client_id=data.get("client_id"),
+            contract_id=data.get("contract_id"),
+            name=data.get("name"),
+            request=request,
+        )
+        contract = project.contract
+        return Response(
+            {
+                "created": created,
+                "project": ProjectDetailSerializer(project).data,
+                "lead": LeadSerializer(lead).data,
+                "contract": {
+                    "id": contract.id if contract else None,
+                    "contract_number": contract.contract_number if contract else None,
+                    "status": contract.status if contract else None,
+                },
+            },
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
 
     @action(detail=True, methods=['get', 'post'])
     def activities(self, request, pk=None):

@@ -26,7 +26,7 @@ class Project(models.Model):
     tenant = models.ForeignKey(
         "core.Tenant", on_delete=models.CASCADE, related_name="projects",
     )
-    code = models.CharField(max_length=32, help_text="Unique per tenant.")
+    code = models.CharField(max_length=40, help_text="Unique per tenant.")
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
 
@@ -38,6 +38,11 @@ class Project(models.Model):
     lead = models.OneToOneField(
         "crm.Lead", null=True, blank=True,
         on_delete=models.SET_NULL, related_name="project",
+    )
+    # ← apps.commercial.Contract (BR-08-01)
+    contract = models.OneToOneField(
+        "commercial.Contract", null=True, blank=True,
+        on_delete=models.PROTECT, related_name="project",
     )
 
     status = models.CharField(
@@ -83,13 +88,49 @@ class Project(models.Model):
         return f"{self.code} — {self.name}"
 
     def clean(self):
-        """Invariant: project tenant must match the client's tenant."""
+        """Invariants: client/tenant and lead/contract/tenant consistency."""
         super().clean()
+        errors = {}
         if self.client_id and self.tenant_id:
             if self.client.tenant_id != self.tenant_id:
-                raise ValidationError({
-                    'client': 'کارفرمای پروژه باید متعلق به همان فضای کاری پروژه باشد.',
-                })
+                errors['client'] = (
+                    'کارفرمای پروژه باید متعلق به همان فضای کاری پروژه باشد.'
+                )
+        if self.lead_id and self.code != self.lead.code:
+            errors['code'] = 'کد پروژه باید با کد مرجع سرنخ یکسان باشد.'
+        if self.contract_id:
+            contract = self.contract
+            if not self.lead_id:
+                errors['lead'] = (
+                    'پروژه دارای قرارداد باید به سرنخ مرتبط باشد.'
+                )
+            if self.tenant_id:
+                if contract.tenant_id != self.tenant_id:
+                    errors['contract'] = (
+                        'قرارداد پروژه باید متعلق به همان فضای کاری پروژه باشد.'
+                    )
+                if (
+                    self.lead_id
+                    and self.lead.tenant_id != self.tenant_id
+                ):
+                    errors['lead'] = (
+                        'سرنخ پروژه باید متعلق به همان فضای کاری پروژه باشد.'
+                    )
+            if self.lead_id:
+                proposal = contract.proposal
+                if proposal is None:
+                    errors['contract'] = (
+                        'قرارداد پروژه باید به پیشنهاد مرتبط با همین سرنخ متصل باشد.'
+                    )
+                elif (
+                    (self.tenant_id and proposal.tenant_id != self.tenant_id)
+                    or proposal.lead_id != self.lead_id
+                ):
+                    errors['contract'] = (
+                        'قرارداد پروژه باید از پیشنهاد مرتبط با همین سرنخ و فضای کاری باشد.'
+                    )
+        if errors:
+            raise ValidationError(errors)
 
     @property
     def overall_progress(self) -> int:

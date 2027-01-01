@@ -94,3 +94,30 @@ tags: [adr, decisions]
   - Admin registers all six models with inlines for versions/packages/sites and read-only audit/identity fields. Database migration `commercial.0001_initial` is reversible (`commercial 0001 -> zero -> 0001` verified); `core.0011` adds the role flag and re-syncs standard roles (reverse is a no-op for data and drops the field).
   - Workflow app, Lead model fields, CRM inquiry conversion, Program/Package/Site models and all pre-existing tests are untouched. No server-side PDF, e-signature, FX conversion, Celery reminders, multi-step approval/delegation engine or automatic contract activation is added; proposal print is browser print-to-PDF.
 - **Consequences:** Commercial proposals and contracts are reproducible, tenant-scoped and auditable without altering CRM/project models. Currency is metadata only (no conversion); package/site snapshots remain valid if the referenced catalog rows change or are removed. `signed_at` is set on the `active -> signed` transition manually by an authorized user (no e-signature). No-self-approval is a soft SoD-lite rule (creator exclusion only, no separate tenant-level approver policy), and single-step approval/delegation are deferred post-Beta.
+
+---
+
+## ADR-027: DEV-08a — Lead→Project conversion per BR-08-01 (Option C)
+
+- **Status:** Accepted (DEV-08a, 2026-01-02)
+- **Context:** BR-08-01 mandates that converted Projects inherit `Lead.code` as their code, require an accepted Contract with a persisted `contract_number`, and preserve the Lead reference. `Lead.contract_number` is a free-text field (not authoritative). `Project.lead` (`OneToOneField`) already exists and is reused. `Proposal.project` FK exists but is out of scope.
+- **Decision:**
+  - `Project.code = Lead.code` verbatim (`max_length` 32→40 to match `Lead.code`).
+  - `Project.contract = OneToOneField(commercial.Contract, null=True, blank=True, PROTECT, related_name='project')`.
+  - `Project.lead` reused unchanged; `Lead.reference_code` is a Python `@property` alias to `self.code` — no DB column.
+  - Valid contract statuses: `Contract.Status.ACTIVE`, `Contract.Status.SIGNED`.
+  - `Lead.status` untouched by conversion (guard only: `status != 'lost'`); `Lead.contract_number` ignored and never copied to Project or Contract.
+  - `Proposal.project` NOT modified (Option A).
+  - Endpoint: `POST /api/crm/leads/{id}/convert/`; permission `can_create_project` or superuser.
+  - Response: `201` create / `200` replay / `409` conflict / `400` validation.
+  - Replay conflict (`409`) if request supplies different `contract_id` or `client_id`.
+  - Model invariants enforced via explicit `Project.full_clean()` in service; no auto-`full_clean` in `save()`.
+  - `IntegrityError` handling: nested atomic savepoint; distinguish same-Lead / same-Contract / same-code.
+  - `AuditLog`: `object_id=None` (first use of this pattern; precedent: `import_sites.py`), `object_code=project.code`, `changes['project_id']=str(project.id)` for UUID trace.
+  - Existing `/api/health/` reused unchanged — no changes to `core/health.py` or `config/urls.py`.
+- **Consequences:**
+  - `Lead.code` must be non-blank for conversion (`400 lead_code` otherwise).
+  - Existing Projects unaffected; no backfill.
+  - Project created in `Project.Status.DRAFT`; workflow submission out of scope.
+  - `object_id=None` is a new audit pattern — traceability via `object_code` + `changes['project_id']`.
+  - No frontend in DEV-08a (deferred to DEV-08b).
