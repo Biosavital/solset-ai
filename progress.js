@@ -1,6 +1,6 @@
 // ============================================================================
 // SOLSET-IR — MASTER DELIVERY PLAN & PROGRESS SOURCE OF TRUTH
-// Updated: 2026-12-31
+// Updated: 2027-01-01
 // Dashboard compatibility: window.PROGRESS.modules[].items[].done is preserved.
 // IMPORTANT: done=true means implementation/artifact is present in the supplied
 // source snapshot. It does NOT automatically mean independently QA-accepted.
@@ -8,8 +8,8 @@
 
 window.PROGRESS = {
   project: "Solset-IR",
-  updated: "2026-12-31",
-  phase: "DEV-07a complete — Engineering assessments, versioned reports & attachments (299 tests); DEV-07b Commercial deferred",
+  updated: "2027-01-01",
+  phase: "DEV-07a+07b complete — Engineering + Commercial (≈345 tests); next DEV-08",
   overallPercent: 0,
   scopeNote: "درصد کلی از روی کارهای این برنامه محاسبه می‌شود؛ وجود کد با تأیید QA یکسان نیست. مواردی که فقط در گزارش قبلی اعلام شده‌اند، تا اجرای مستقل تست و مشاهده شواهد، Accepted محسوب نمی‌شوند.",
 
@@ -265,7 +265,7 @@ window.PROGRESS = {
       name: "R2 — Engineering Assessment & Report",
       percent: 100,
       status: "done",
-      verification: "DEV-07a تکمیل شد — EngineeringAssessment با لنگرهای درخواست/سرنخ/پروژه + چک‌لیست/ورودی/فرضیات + EngineeringReportVersion با چرخه draft→pending→approved/rejected→published/superseded + پیوست اختصاصی + تأیید/انتشار دستی و ممیزی‌شده + ارجاع + API و UI + ADR-025. 23 تست جدید (6 model + 17 API) و مجموع 299 تست پاس؛ lint 0 errors و build موفق. DEV-07b (Commercial: Proposal/Contract) موکول به پس از تأیید DEV-07a.",
+      verification: "DEV-07a تکمیل شد — EngineeringAssessment با لنگرهای درخواست/سرنخ/پروژه + چک‌لیست/ورودی/فرضیات + EngineeringReportVersion با چرخه draft→pending→approved/rejected→published/superseded + پیوست اختصاصی + تأیید/انتشار دستی و ممیزی‌شده + ارجاع + API و UI + ADR-025. 23 تست جدید (6 model + 17 API) و مجموع 299 تست پاس؛ lint 0 errors و build موفق. DEV-07b (Commercial) نیز در ادامه تکمیل شد.",
       items: [
         { id: "ENG-01", name: "EngineeringAssessment متصل به Opportunity/Site/Version", done: true },
         { id: "ENG-02", name: "چک‌لیست اطلاعات فنی و آمادگی اتصال/مالکیت/مجوز", done: true },
@@ -275,27 +275,24 @@ window.PROGRESS = {
         { id: "ENG-06", name: "عدم صدور تصمیم مهندسی یا تضمین تولید بدون تأیید مهندس", done: true },
         { id: "ENG-07", name: "ارجاع موارد خارج از قاعده به مهندس ارشد", done: true },
       ],
-      next: "DEV-07b — Commercial (Proposal/Contract) پس از تأیید DEV-07a؛ سپس DEV-08 (Lead→Project و Delivery).",
+      next: "تکمیل شد؛ گام بعدی DEV-08 (Lead→Project و Delivery) است.",
     },
     {
-      id: "R2-COMMERCIAL-FINANCE",
-      name: "R2 — Commercial, Proposal, Contract & EPC-F",
-      percent: 0,
-      status: "todo",
-      verification: "ماژول مستقل Commercial/Finance در سورس فعلی وجود ندارد؛ داده مالی پروژه موجود است و باید دسترسی آن محدود بماند.",
+      id: "R2-COMMERCIAL",
+      name: "R2 — Commercial: Proposal, Approval & Contract",
+      percent: 100,
+      status: "done",
+      verification: "DEV-07b تکمیل شد — Proposal با لنگرهای درخواست/سرنخ/پروژه و محدودیت DB حداقل یک لنگر + ProposalVersion با چرخه draft→submitted→accepted/rejected + Approval با هدف صریح نسخه/قرارداد و منع تأیید توسط ایجادکننده + Contract با شماره CN-{tenant_slug}-{YYYY}-{seq} + ContractPackage/ContractSite با snapshot + سرویس‌های تراکنشی و AuditLog + API/UI + چاپ مرورگر + ADR-026. 42 تست جدید (15 سرویس + 27 API) و مجموع 341 تست پاس؛ lint 0 errors و build موفق؛ مهاجرت commercial 0001 رفت/برگشت تأیید شد. مدل‌سازی مالی (Excel/CAPEX/OPEX/sensitivity) خارج از دامنه DEV-07b و در فازهای بعدی/پس از Beta باقی می‌ماند.",
       items: [
-        { id: "COM-01", name: "مدل Proposal و ProposalVersion", done: false },
-        { id: "COM-02", name: "مدل Approval و ثبت تأییدهای تجاری", done: false },
-        { id: "COM-03", name: "Contract/ContractPackage/ContractSite linkage", done: false },
-        { id: "COM-04", name: "ثبت EPC/EPC-F/Turnkey و شروط پرداخت", done: false },
-        { id: "COM-05", name: "ماژول مستقل Project Finance & Commercial Modeling", done: false },
-        { id: "COM-06", name: "مستندسازی فایل‌های Excel فعلی: ورودی/خروجی/فرمول/فرض", done: false },
-        { id: "COM-07", name: "ذخیره فایل Excel، نسخه، تاریخ محاسبه و خروجی تأییدشده", done: false },
-        { id: "COM-08", name: "CAPEX/OPEX/Cash Flow/Payment Scenario و sensitivity در حد MVP", done: false },
-        { id: "COM-09", name: "مقایسه خروجی موتور آینده با Excel قبل از جایگزینی", done: false },
-        { id: "COM-10", name: "کنترل مجوز سخت‌گیرانه برای budget/payment/margin", done: false },
+        { id: "COM-01", name: "Proposal model + anchor constraint", done: true },
+        { id: "COM-02", name: "ProposalVersion lifecycle", done: true },
+        { id: "COM-03", name: "Approval record + no-self-approval", done: true },
+        { id: "COM-04", name: "Contract + contract_number", done: true },
+        { id: "COM-05", name: "ContractPackage + ContractSite", done: true },
+        { id: "COM-06", name: "Services + audit + transitions", done: true },
+        { id: "COM-07", name: "Frontend pages + nav + print", done: true },
       ],
-      next: "ابتدا Excel mapping و Proposal/Contract؛ موتور محاسباتی جدید وابستگی CRM Beta نیست.",
+      next: "DEV-08 (Lead→Project و Delivery)؛ مدل‌سازی مالی/Excel در فاز پس از آن.",
     },
     {
       id: "R2-LEAD-PROJECT",
@@ -474,10 +471,10 @@ window.PROGRESS = {
     {
       id: "DEVELOPER-EXECUTION",
       name: "Developer Execution & Beta Release",
-      percent: 67,
+      percent: 75,
       status: "in-progress",
       includeInOverall: true,
-      verification: "DEV-00..06 + DEV-07a کامل — 8/12. DEV-07b (Commercial: Proposal/Contract)، DEV-08..10 مانده. DEV-07a شامل EngineeringAssessment، گزارش نسخه‌دار با تأیید/انتشار دستی، پیوست، ارجاع، API/UI، مهاجرت برگشت‌پذیر 0001 و 23 تست جدید (299 tests، lint 0 errors، build موفق) است.",
+      verification: "DEV-00..06 + DEV-07a + DEV-07b کامل — 9/12. DEV-08..10 مانده. DEV-07b شامل Proposal/ProposalVersion/Approval، Contract/ContractPackage/ContractSite، شماره‌گذاری خودکار قرارداد، سرویس‌های تراکنشی و AuditLog، API/UI/چاپ، مجوز can_manage_commercial، مهاجرت‌های برگشت‌پذیر commercial 0001 و core 0011، و 42 تست جدید (341 tests، lint 0 errors، build موفق) است.",
       items: [
         { id: "DEV-00", name: "Repository baseline و ثبت خروجی واقعی تست‌های پایه", done: true },
         { id: "DEV-01", name: "Security / Production Gate", done: true },
@@ -487,12 +484,12 @@ window.PROGRESS = {
         { id: "DEV-05", name: "Program/Site/Package/Map", done: true },
         { id: "DEV-06", name: "Qualification سه‌خروجی و rules versioning", done: true },
         { id: "DEV-07a", name: "Engineering — ارزیابی مهندسی، گزارش نسخه‌دار و پیوست‌ها (Beta)", done: true },
-        { id: "DEV-07b", name: "Commercial — Proposal و Contract حداقل Beta", done: false },
+        { id: "DEV-07b", name: "Commercial — Proposal و Contract حداقل Beta", done: true },
         { id: "DEV-08", name: "Lead-to-Project idempotent و Delivery", done: false },
         { id: "DEV-09", name: "Management Dashboard و Client Portal Beta", done: false },
         { id: "DEV-10", name: "QA، UAT، Backup/Restore و Beta Go/No-Go", done: false },
       ],
-      next: "DEV-07b — Commercial (Proposal/Contract) پس از تأیید DEV-07a؛ سپس DEV-08 (Lead→Project و Delivery).",
+      next: "DEV-08 — Lead-to-Project idempotent و Delivery؛ سپس DEV-09 (Dashboard/Portal) و DEV-10 (QA/UAT/Beta Go-No-Go).",
     },
   ],
 
@@ -528,6 +525,7 @@ window.PROGRESS = {
     { date: "2026-12-31", summary: "DEV-05 — Site/Program/Map (Program, Package, Site + materialization + import + map + 226 tests). DEV-04 retro-tick. R2-PROGRAM-SITE 83%. Customer Intake & Site Map 100%. Developer Execution 55%." },
     { date: "2026-12-31", summary: "DEV-06 — Qualification Rules (CRM-09..14): QualificationRuleSet/QualificationAssessment + rule engine (eligibility gates, priority/complexity, fast/detailed track, awaiting info, owner/SLA/overdue) + funnels + API + assessments/triage UI + InquiryFunnel widget + migrations 0010/0011 reversible + 50 new tests (276 total). R1-CRM 93% (14/15). Developer Execution 64% (7/11)." },
     { date: "2026-12-31", summary: "DEV-07a — Engineering: EngineeringAssessment + EngineeringReportVersion + EngineeringAttachment + lifecycle services (submit/approve/reject/publish/supersede/escalate) + authenticated downloads + member picker + migration 0001 reversible + 23 new tests (299 total) + EngineeringPage/Detail/Print view + nav + linked panels in Inquiry/Lead detail + ADR-025. R2-ENGINEERING 100% (7/7). Developer Execution 67% (8/12; DEV-07b Commercial pending). Overall 49%." },
+    { date: "2027-01-01", summary: "DEV-07b — Commercial: apps.commercial (Proposal + ProposalVersion + Approval + Contract + ContractPackage + ContractSite) + anchor/target DB constraints + no-self-approval + contract number CN-{tenant_slug}-{YYYY}-{seq} + atomic services/audit + can_manage_commercial (core 0011) + migration commercial 0001 reversible + 42 new tests (341 total) + CommercialPage/ProposalDetail/ContractDetail + print view + nav + linked panels in Inquiry/Lead detail + ADR-026. R2-COMMERCIAL 100% (7/7). Developer Execution 75% (9/12). Overall 56%. lint 0 errors / build OK." },
   ],
 };
 

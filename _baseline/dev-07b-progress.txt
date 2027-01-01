@@ -1,0 +1,11 @@
+$ node -e "<load progress.js with global.window shim>"
+phase: DEV-07a+07b complete — Engineering + Commercial (≈345 tests); next DEV-08
+overallPercent: 56
+sessions: 11
+R2-ENGINEERING percent=100 status=done items=7 done=7
+R2-COMMERCIAL percent=100 status=done items=7 done=7
+DEVELOPER-EXECUTION percent=75 status=in-progress items=12 done=9
+lastSession: {"date":"2027-01-01","summary":"DEV-07b — Commercial: apps.commercial (Proposal + ProposalVersion + Approval + Contract + ContractPackage + ContractSite) + anchor/target DB constraints + no-self-approval + contract number CN-{tenant_slug}-{YYYY}-{seq} + atomic services/audit + can_manage_commercial (core 0011) + migration commercial 0001 reversible + 42 new tests (341 total) + CommercialPage/ProposalDetail/ContractDetail + print view + nav + linked panels in Inquiry/Lead detail + ADR-026. R2-COMMERCIAL 100% (7/7). Developer Execution 75% (9/12). Overall 56%. lint 0 errors / build OK."}
+
+EXIT=0
+Elapsed=0.1s
