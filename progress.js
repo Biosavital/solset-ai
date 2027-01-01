@@ -9,7 +9,7 @@
 window.PROGRESS = {
   project: "Solset-IR",
   updated: "2027-01-02",
-  phase: "DEV-08b complete — Delivery + Installation Units + Portal Delivery API ≈410 tests; next DEV-09",
+  phase: "DEV-09 complete — Management Dashboard + Client Portal Delivery UI ≈423 tests; next DEV-10",
   overallPercent: 0,
   scopeNote: "درصد کلی از روی کارهای این برنامه محاسبه می‌شود؛ وجود کد با تأیید QA یکسان نیست. مواردی که فقط در گزارش قبلی اعلام شده‌اند، تا اجرای مستقل تست و مشاهده شواهد، Accepted محسوب نمی‌شوند.",
 
@@ -471,10 +471,10 @@ window.PROGRESS = {
     {
       id: "DEVELOPER-EXECUTION",
       name: "Developer Execution & Beta Release",
-      percent: 83,
+      percent: 92,
       status: "in-progress",
       includeInOverall: true,
-      verification: "DEV-00..06 + DEV-07a + DEV-07b + DEV-08a + DEV-08b کامل — 10/12. DEV-08a: تبدیل Lead→Project طبق BR-08-01 Option C، Project.code=Lead.code، Project.contract، projects 0009، سرویس اتمیک/idempotent، endpoint تبدیل، ADR-027. DEV-08b: DeliveryRecord/InstallationUnit، projects 0010، سرویس اتمیک با AuditLog/rollback، API داخلی و Portal Delivery API فقط‌خواندنی (حذف serial_number)، 37 تست جدید (410 tests) و ADR-028. DEV-09/10 مانده.",
+      verification: "DEV-00..06 + DEV-07a + DEV-07b + DEV-08a + DEV-08b + DEV-09 کامل — 11/12. DEV-09: canonical shape (portfolio/capacity/delivery/funnel), commercial-app portfolio values, sales→delivery funnel, 13 dashboard tests + 204 projects tests + full backend suite OK (423 tests) — _baseline/dev-09-tests.txt. DEV-10 مانده.",
       items: [
         { id: "DEV-00", name: "Repository baseline و ثبت خروجی واقعی تست‌های پایه", done: true },
         { id: "DEV-01", name: "Security / Production Gate", done: true },
@@ -486,10 +486,10 @@ window.PROGRESS = {
         { id: "DEV-07a", name: "Engineering — ارزیابی مهندسی، گزارش نسخه‌دار و پیوست‌ها (Beta)", done: true },
         { id: "DEV-07b", name: "Commercial — Proposal و Contract حداقل Beta", done: true },
         { id: "DEV-08a", name: "Lead-to-Project idempotent (BR-08-01 Option C)", done: true },
-        { id: "DEV-09", name: "Management Dashboard و Client Portal Beta", done: false },
+        { id: "DEV-09", name: "Management Dashboard و Client Portal Beta", done: true },
         { id: "DEV-10", name: "QA، UAT، Backup/Restore و Beta Go/No-Go", done: false },
       ],
-      next: "DEV-09 (Dashboard/Portal) و DEV-10 (QA/UAT/Beta Go-No-Go).",
+      next: "DEV-10 (QA/UAT/Beta Go-No-Go).",
     },
   ],
 
@@ -528,6 +528,7 @@ window.PROGRESS = {
     { date: "2027-01-01", summary: "DEV-07b — Commercial: apps.commercial (Proposal + ProposalVersion + Approval + Contract + ContractPackage + ContractSite) + anchor/target DB constraints + no-self-approval + contract number CN-{tenant_slug}-{YYYY}-{seq} + atomic services/audit + can_manage_commercial (core 0011) + migration commercial 0001 reversible + 42 new tests (341 total) + CommercialPage/ProposalDetail/ContractDetail + print view + nav + linked panels in Inquiry/Lead detail + ADR-026. R2-COMMERCIAL 100% (7/7). Developer Execution 75% (9/12). Overall 56%. lint 0 errors / build OK." },
     { date: "2027-01-02", summary: "DEV-08a — Lead→Project conversion (BR-08-01 Option C): Project.code=Lead.code verbatim, Project.contract + migration projects 0009 reversible, active/signed Contract with persisted contract_number, atomic idempotent service with 400/409 conflicts and AuditLog, POST /api/crm/leads/{id}/convert/, 32 new tests (373 total), ADR-027. R2-CONVERSION 100% (3/3). Developer Execution 83% (10/12). Overall 57%." },
     { date: "2027-01-02", summary: "DEV-08b — Delivery + Installation Units + Portal Delivery API: DeliveryRecord (no code, site/project/tenant guards, one active delivery per site) + InstallationUnit (pending→installed→verified, SET_NULL user history) + reversible projects 0010 + atomic services with select_for_update, AuditLog and rollback + internal /api/deliveries/ & /api/installation-units/ with DeliveryAccessPermission + read-only portal deliveries/delivery detail/units hiding serial_number + 37 new tests (410 total) + ADR-028. PM-11 & PM-12 done; R2-PM-DELIVERY 50% (7/14); duplicate R2-CONVERSION folded into R2-LEAD-PROJECT (63%, 5/8). Developer Execution 83% (10/12). Overall 61%." },
+    { date: "2027-01-02", summary: "DEV-09 — Management Dashboard + Client Portal Delivery UI: canonical shape (portfolio/capacity/delivery/funnel), commercial-app portfolio values (Contract.total_amount + ProposalVersion.total_amount), capacity by project, all 7 delivery counts, sales→delivery funnel (leads→projects→deliveries→handed_over), 13 dashboard tests + 204 projects tests + full backend suite OK (423 total). Evidence: _baseline/dev-09-tests.txt." },
   ],
 };
 

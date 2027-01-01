@@ -1,0 +1,25 @@
+DEV-09 baseline diff summary (before commits)
+Date: 2027-01-02
+
+git diff --stat HEAD:
+ backend/apps/projects/serializers.py              |  6 +++++-
+ backend/apps/projects/urls.py                     | 10 +++++++++-
+ frontend/src/pages/RoleHome.jsx                   |  4 ++++
+ frontend/src/pages/portal/PortalProjectDetail.jsx |  3 +++
+ 4 files changed, 21 insertions(+), 2 deletions(-)
+
+git status --short:
+ M backend/apps/projects/serializers.py
+ M backend/apps/projects/urls.py
+ M frontend/src/pages/RoleHome.jsx
+ M frontend/src/pages/portal/PortalProjectDetail.jsx
+?? _baseline/dev-09-tests.txt
+?? backend/apps/projects/dashboard_views.py
+?? backend/apps/projects/tests/test_dashboard.py
+?? frontend/src/components/dashboard/CapacityDonut.jsx
+?? frontend/src/components/dashboard/DeliveryStatusBar.jsx
+?? frontend/src/components/dashboard/ManagementOverview.jsx
+?? frontend/src/components/dashboard/PortfolioFunnelCard.jsx
+?? frontend/src/components/portal/
+
+3 DEV-09 commits + 1 progress tick to follow
