@@ -1,0 +1,12 @@
+phase: DEV-08b complete — Delivery + Installation Units + Portal Delivery API ≈410 tests; next DEV-09
+overallPercent: 61 (93/153)
+sessions: 13
+R2-CONVERSION exists: false
+R2-LEAD-PROJECT percent=63 status=in-progress items=8 done=5 doneIds=HAND-01,HAND-02,HAND-03,HAND-07,HAND-08
+R2-PM-DELIVERY percent=50 status=in-progress items=14 done=7 pm11={"id":"PM-11","name":"DeliveryRecord و Acceptance/Handover","done":true} pm12={"id":"PM-12","name":"Portal فقط اسناد منتشرشده و پروژه‌های مجاز را نمایش دهد","done":true}
+DEVELOPER-EXECUTION percent=83 status=in-progress items=12 done=10
+lastSession: {"date":"2027-01-02","summary":"DEV-08b — Delivery + Installation Units + Portal Delivery API: DeliveryRecord (no code, site/project/tenant guards, one active delivery per site) + InstallationUnit (pending→installed→verified, SET_NULL user history) + reversible projects 0010 + atomic services with select_for_update, AuditLog and rollback + internal /api/deliveries/ & /api/installation-units/ with DeliveryAccessPermission + read-only portal deliveries/delivery detail/units hiding serial_number + 37 new tests (410 total) + ADR-028. PM-11 & PM-12 done; R2-PM-DELIVERY 50% (7/14); duplicate R2-CONVERSION folded into R2-LEAD-PROJECT (63%, 5/8). Developer Execution 83% (10/12). Overall 61%."}
+duplicate module ids: []
+duplicate item ids: []
+EXIT=0
+Elapsed=0.10s

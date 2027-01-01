@@ -1,6 +1,6 @@
 // ============================================================================
 // SOLSET-IR — MASTER DELIVERY PLAN & PROGRESS SOURCE OF TRUTH
-// Updated: 2027-01-01
+// Updated: 2027-01-02
 // Dashboard compatibility: window.PROGRESS.modules[].items[].done is preserved.
 // IMPORTANT: done=true means implementation/artifact is present in the supplied
 // source snapshot. It does NOT automatically mean independently QA-accepted.
@@ -9,7 +9,7 @@
 window.PROGRESS = {
   project: "Solset-IR",
   updated: "2027-01-02",
-  phase: "DEV-08a complete — Lead→Project conversion (BR-08-01) ≈373 tests; next DEV-08b",
+  phase: "DEV-08b complete — Delivery + Installation Units + Portal Delivery API ≈410 tests; next DEV-09",
   overallPercent: 0,
   scopeNote: "درصد کلی از روی کارهای این برنامه محاسبه می‌شود؛ وجود کد با تأیید QA یکسان نیست. مواردی که فقط در گزارش قبلی اعلام شده‌اند، تا اجرای مستقل تست و مشاهده شواهد، Accepted محسوب نمی‌شوند.",
 
@@ -296,41 +296,28 @@ window.PROGRESS = {
     },
     {
       id: "R2-LEAD-PROJECT",
-      name: "R2 — Lead to Contracted Project Handover",
-      percent: 0,
-      status: "todo",
-      verification: "Project و Lead موجودند و رابطه OneToOne nullable وجود دارد؛ فرایند تبدیل کامل و idempotent هنوز در progress گزارش شده به‌عنوان Phase E آینده.",
+      name: "R2 — Lead to Contracted Project Handover (BR-08-01 Option C)",
+      percent: 63,
+      status: "in-progress",
+      verification: "DEV-08a: تبدیل Lead→Project طبق BR-08-01 Option C تکمیل شد (HAND-01/02/03/07/08) — Project.code=Lead.code، الزام Contract فعال/امضاشده با contract_number، Project.contract و مهاجرت برگشت‌پذیر projects 0009، سرویس اتمیک/idempotent، endpoint تبدیل، 32 تست (373) و ADR-027. DEV-08b: DeliveryRecord/InstallationUnit و Portal Delivery API اضافه شد (projects 0010، ADR-028). HAND-04 (انتقال مدارک/metadata)، HAND-05 (PM/تیم) و HAND-06 (ClientProjectAccess) باقی مانده‌اند. ردیف تکراری R2-CONVERSION حذف و در همین ماژول ادغام شد.",
       items: [
-        { id: "HAND-01", name: "شرط قرارداد معتبر/تأییدشده پیش از تبدیل", done: false },
-        { id: "HAND-02", name: "اتصال یا ایجاد Client با کنترل tenant و تکراری نبودن", done: false },
-        { id: "HAND-03", name: "ایجاد Project با کد یکتا و داده‌های تأییدشده", done: false },
+        { id: "HAND-01", name: "شرط قرارداد معتبر/تأییدشده پیش از تبدیل", done: true },
+        { id: "HAND-02", name: "اتصال یا ایجاد Client با کنترل tenant و تکراری نبودن", done: true },
+        { id: "HAND-03", name: "ایجاد Project با کد یکتا و داده‌های تأییدشده", done: true },
         { id: "HAND-04", name: "انتقال فقط مدارک مصوب و metadata لازم", done: false },
         { id: "HAND-05", name: "تعیین Project Manager و اعضای تیم", done: false },
         { id: "HAND-06", name: "اعطای ClientProjectAccess صریح و محدود", done: false },
-        { id: "HAND-07", name: "idempotency و جلوگیری از پروژه تکراری در retry/concurrency", done: false },
-        { id: "HAND-08", name: "Audit event و تست سناریوهای شکست/rollback", done: false },
+        { id: "HAND-07", name: "idempotency و جلوگیری از پروژه تکراری در retry/concurrency", done: true },
+        { id: "HAND-08", name: "Audit event و تست سناریوهای شکست/rollback", done: true },
       ],
-      next: "پس از Proposal/Contract؛ صرفاً کپی Lead به Project قابل قبول نیست.",
-    },
-    {
-      id: "R2-CONVERSION",
-      name: "R2 — Lead→Project Conversion (BR-08-01 Option C)",
-      percent: 100,
-      status: "done",
-      verification: "DEV-08a تکمیل شد — تبدیل Lead به Project با Project.code = Lead.code (reference_code) بدون بازتولید کد، الزام Contract با وضعیت active/signed و contract_number ثبت‌شده، بازاستفاده از Project.lead، افزودن Project.contract با مهاجرت برگشت‌پذیر projects 0009، سرویس اتمیک و idempotent با پاسخ‌های 201/200/400/409 و AuditLog (object_id=None)، endpoint تبدیل و 32 تست جدید (373 تست پاس) و ADR-027. تحویل/Delivery و ClientProjectAccess به DEV-08b موکول شد.",
-      items: [
-        { id: "DLV-CONV-01", name: "تبدیل Lead به Project با Project.code برابر Lead.reference_code (بدون کد تصادفی PRJ)", done: true },
-        { id: "DLV-CONV-02", name: "الزام Contract فعال/امضاشده با contract_number ثبت‌شده و رد قرارداد نامعتبر", done: true },
-        { id: "DLV-CONV-03", name: "idempotency، تضاد 409، کنترل tenant و AuditLog", done: true },
-      ],
-      next: "DEV-08b — Delivery/Handover (مدارک، تیم، ClientProjectAccess).",
+      next: "HAND-04/05/06 — انتقال مدارک/metadata، تعیین PM/تیم و ClientProjectAccess.",
     },
     {
       id: "R2-PM-DELIVERY",
       name: "R2 — Project Management, Delivery & Client Portal",
-      percent: 36,
+      percent: 50,
       status: "in-progress",
-      verification: "Project/Milestone/Payment/Document/Ticket/Meeting/Portal v2 در سورس هستند؛ Workflow و پذیرش نهایی ناقص است.",
+      verification: "DEV-08b تکمیل شد — DeliveryRecord + InstallationUnit با مهاجرت برگشت‌پذیر projects 0010، سرویس اتمیک/idempotent با select_for_update، AuditLog و rollback، API داخلی /api/deliveries/ و /api/installation-units/ با DeliveryAccessPermission و endpointهای فقط‌خواندنی پورتال (deliveries، delivery detail، units) با حذف serial_number؛ 37 تست جدید (410 تست پاس) و ADR-028. PM-11 و PM-12 tick شد. Workflow/پذیرش نهایی و سایر موارد ناقص است.",
       items: [
         { id: "PM-01", name: "Project/Milestone/Payment/Document models موجود است", done: true },
         { id: "PM-02", name: "WBS weighted progress و ProgressSnapshot موجود است", done: true },
@@ -342,8 +329,8 @@ window.PROGRESS = {
         { id: "PM-08", name: "Milestone/Schedule و WBS متناسب با پیچیدگی", done: false },
         { id: "PM-09", name: "Resource/Risk/Stakeholder/Procurement/Quality حداقلی", done: false },
         { id: "PM-10", name: "Change Request و Progress Report", done: false },
-        { id: "PM-11", name: "DeliveryRecord و Acceptance/Handover", done: false },
-        { id: "PM-12", name: "Portal فقط اسناد منتشرشده و پروژه‌های مجاز را نمایش دهد", done: false },
+        { id: "PM-11", name: "DeliveryRecord و Acceptance/Handover", done: true },
+        { id: "PM-12", name: "Portal فقط اسناد منتشرشده و پروژه‌های مجاز را نمایش دهد", done: true },
         { id: "PM-13", name: "Ticketing و Meeting workflow در پورتال end-to-end", done: false },
         { id: "PM-14", name: "تست دسترسی Client به پروژه دیگر و سند internal", done: false },
       ],
@@ -487,7 +474,7 @@ window.PROGRESS = {
       percent: 83,
       status: "in-progress",
       includeInOverall: true,
-      verification: "DEV-00..06 + DEV-07a + DEV-07b + DEV-08a کامل — 10/12. DEV-08b/09/10 مانده. DEV-08a شامل تبدیل Lead→Project طبق BR-08-01 Option C، Project.code=Lead.code، Project.contract و مهاجرت برگشت‌پذیر projects 0009، سرویس اتمیک/idempotent با 400/409 و AuditLog، endpoint تبدیل، 32 تست جدید (373 tests) و ADR-027 است؛ Delivery/Handover در DEV-08b.",
+      verification: "DEV-00..06 + DEV-07a + DEV-07b + DEV-08a + DEV-08b کامل — 10/12. DEV-08a: تبدیل Lead→Project طبق BR-08-01 Option C، Project.code=Lead.code، Project.contract، projects 0009، سرویس اتمیک/idempotent، endpoint تبدیل، ADR-027. DEV-08b: DeliveryRecord/InstallationUnit، projects 0010، سرویس اتمیک با AuditLog/rollback، API داخلی و Portal Delivery API فقط‌خواندنی (حذف serial_number)، 37 تست جدید (410 tests) و ADR-028. DEV-09/10 مانده.",
       items: [
         { id: "DEV-00", name: "Repository baseline و ثبت خروجی واقعی تست‌های پایه", done: true },
         { id: "DEV-01", name: "Security / Production Gate", done: true },
@@ -502,7 +489,7 @@ window.PROGRESS = {
         { id: "DEV-09", name: "Management Dashboard و Client Portal Beta", done: false },
         { id: "DEV-10", name: "QA، UAT، Backup/Restore و Beta Go/No-Go", done: false },
       ],
-      next: "DEV-08b — Delivery/Handover؛ سپس DEV-09 (Dashboard/Portal) و DEV-10 (QA/UAT/Beta Go-No-Go).",
+      next: "DEV-09 (Dashboard/Portal) و DEV-10 (QA/UAT/Beta Go-No-Go).",
     },
   ],
 
@@ -540,6 +527,7 @@ window.PROGRESS = {
     { date: "2026-12-31", summary: "DEV-07a — Engineering: EngineeringAssessment + EngineeringReportVersion + EngineeringAttachment + lifecycle services (submit/approve/reject/publish/supersede/escalate) + authenticated downloads + member picker + migration 0001 reversible + 23 new tests (299 total) + EngineeringPage/Detail/Print view + nav + linked panels in Inquiry/Lead detail + ADR-025. R2-ENGINEERING 100% (7/7). Developer Execution 67% (8/12; DEV-07b Commercial pending). Overall 49%." },
     { date: "2027-01-01", summary: "DEV-07b — Commercial: apps.commercial (Proposal + ProposalVersion + Approval + Contract + ContractPackage + ContractSite) + anchor/target DB constraints + no-self-approval + contract number CN-{tenant_slug}-{YYYY}-{seq} + atomic services/audit + can_manage_commercial (core 0011) + migration commercial 0001 reversible + 42 new tests (341 total) + CommercialPage/ProposalDetail/ContractDetail + print view + nav + linked panels in Inquiry/Lead detail + ADR-026. R2-COMMERCIAL 100% (7/7). Developer Execution 75% (9/12). Overall 56%. lint 0 errors / build OK." },
     { date: "2027-01-02", summary: "DEV-08a — Lead→Project conversion (BR-08-01 Option C): Project.code=Lead.code verbatim, Project.contract + migration projects 0009 reversible, active/signed Contract with persisted contract_number, atomic idempotent service with 400/409 conflicts and AuditLog, POST /api/crm/leads/{id}/convert/, 32 new tests (373 total), ADR-027. R2-CONVERSION 100% (3/3). Developer Execution 83% (10/12). Overall 57%." },
+    { date: "2027-01-02", summary: "DEV-08b — Delivery + Installation Units + Portal Delivery API: DeliveryRecord (no code, site/project/tenant guards, one active delivery per site) + InstallationUnit (pending→installed→verified, SET_NULL user history) + reversible projects 0010 + atomic services with select_for_update, AuditLog and rollback + internal /api/deliveries/ & /api/installation-units/ with DeliveryAccessPermission + read-only portal deliveries/delivery detail/units hiding serial_number + 37 new tests (410 total) + ADR-028. PM-11 & PM-12 done; R2-PM-DELIVERY 50% (7/14); duplicate R2-CONVERSION folded into R2-LEAD-PROJECT (63%, 5/8). Developer Execution 83% (10/12). Overall 61%." },
   ],
 };
 
