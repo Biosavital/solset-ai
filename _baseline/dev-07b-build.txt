@@ -1,0 +1,43 @@
+$ npm run build
+
+> frontend@0.0.0 build
+> vite build
+
+vite v8.4.5 building client environment for production...
+transforming...
+✓ 2427 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                  0.58 kB │ gzip:   0.36 kB
+dist/assets/SitesMapPage-C1ffHPG6.css           15.66 kB │ gzip:   6.49 kB
+dist/assets/index-CUpCUyvN.css                  58.96 kB │ gzip:  11.47 kB
+dist/assets/arrow-right-Jy0M3sTZ.js              0.19 kB │ gzip:   0.17 kB
+dist/assets/search-_TCUAawE.js                   0.20 kB │ gzip:   0.18 kB
+dist/assets/pencil-BvlgZ6bH.js                   0.30 kB │ gzip:   0.24 kB
+dist/assets/printer-Crkyml3v.js                  0.34 kB │ gzip:   0.25 kB
+dist/assets/send-CwqYAJwX.js                     0.49 kB │ gzip:   0.31 kB
+dist/assets/file-pen-line-C5twAolq.js            0.52 kB │ gzip:   0.34 kB
+dist/assets/Modal-C9Hx936x.js                    2.06 kB │ gzip:   1.01 kB
+dist/assets/ContractForm-BaxgiT2h.js             6.70 kB │ gzip:   2.39 kB
+dist/assets/ProposalForm-Bo5qsVY8.js             8.26 kB │ gzip:   2.84 kB
+dist/assets/EngineeringPage-DoG-PTCF.js          9.65 kB │ gzip:   3.07 kB
+dist/assets/CommercialPage-ZPJWrykT.js          14.20 kB │ gzip:   3.75 kB
+dist/assets/AssessmentForm-DnD3nFQn.js          14.23 kB │ gzip:   3.90 kB
+dist/assets/InquiriesPage-ZlCEQw7e.js           14.64 kB │ gzip:   3.58 kB
+dist/assets/ProgramsPage-DmlPmPp4.js            17.38 kB │ gzip:   4.74 kB
+dist/assets/ContractDetailPage-DnNWfORc.js      23.52 kB │ gzip:   5.60 kB
+dist/assets/ProposalDetailPage-B-ttzxqp.js      25.07 kB │ gzip:   6.60 kB
+dist/assets/InquiryDetailPage-DrJ4Hn7s.js       34.61 kB │ gzip:   7.27 kB
+dist/assets/EngineeringDetailPage-DjN351NL.js   42.02 kB │ gzip:   9.11 kB
+dist/assets/SitesMapPage-CZokQd2c.js           219.02 kB │ gzip:  62.42 kB
+dist/assets/index-B2c9wfaw.js                  628.93 kB │ gzip: 166.09 kB
+
+✓ built in 1.78s
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+EXIT=0
+Elapsed=3.3s

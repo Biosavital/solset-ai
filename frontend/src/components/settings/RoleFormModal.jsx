@@ -9,6 +9,7 @@ const PERMISSION_FIELDS = [
   { key: 'can_manage_roles', label: 'مدیریت نقش‌ها', desc: 'ساخت و ویرایش نقش‌ها' },
   { key: 'can_view_audit_log', label: 'مشاهده لاگ سیستم', desc: 'دیدن لاگ فعالیت‌ها' },
   { key: 'can_view_all_money', label: 'مشاهده اطلاعات مالی', desc: 'دیدن نرخ ارز، پرداخت‌ها و ...' },
+  { key: 'can_manage_commercial', label: 'مدیریت تجاری', desc: 'مدیریت پیشنهادها، تأیید و قراردادها' },
 ]
 
 export default function RoleFormModal({

@@ -34,6 +34,9 @@ const InquiriesPage = lazy(() => import('./pages/InquiriesPage'))
 const InquiryDetailPage = lazy(() => import('./pages/InquiryDetailPage'))
 const EngineeringPage = lazy(() => import('./pages/EngineeringPage'))
 const EngineeringDetailPage = lazy(() => import('./pages/EngineeringDetailPage'))
+const CommercialPage = lazy(() => import('./pages/commercial/CommercialPage'))
+const ProposalDetailPage = lazy(() => import('./pages/commercial/ProposalDetailPage'))
+const ContractDetailPage = lazy(() => import('./pages/commercial/ContractDetailPage'))
 
 function PageLoading() {
   return (
@@ -58,6 +61,14 @@ function Protected() {
 
 function guard(permission, element) {
   return <RoleGuard permission={permission}>{element}</RoleGuard>
+}
+
+function commercialGuard(element) {
+  return (
+    <RoleGuard anyOf={['can_manage_commercial']} roleCodes={['accountant']}>
+      {element}
+    </RoleGuard>
+  )
 }
 
 export default function App() {
@@ -100,6 +111,9 @@ export default function App() {
                 <Route path="/programs" element={guard('can_view_all_projects', <Suspense fallback={<PageLoading />}><ProgramsPage /></Suspense>)} />
                 <Route path="/engineering" element={guard('can_view_all_projects', <Suspense fallback={<PageLoading />}><EngineeringPage /></Suspense>)} />
                 <Route path="/engineering/:id" element={guard('can_view_all_projects', <Suspense fallback={<PageLoading />}><EngineeringDetailPage /></Suspense>)} />
+                <Route path="/commercial" element={commercialGuard(<Suspense fallback={<PageLoading />}><CommercialPage /></Suspense>)} />
+                <Route path="/commercial/proposals/:id" element={commercialGuard(<Suspense fallback={<PageLoading />}><ProposalDetailPage /></Suspense>)} />
+                <Route path="/commercial/contracts/:id" element={commercialGuard(<Suspense fallback={<PageLoading />}><ContractDetailPage /></Suspense>)} />
                 <Route path="/tickets" element={<TicketsPage />} />
                 <Route path="/tickets/:id" element={<TicketDetailPage />} />
                 <Route path="/clients" element={guard('can_invite_client', <ClientsPage />)} />

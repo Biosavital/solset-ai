@@ -16,6 +16,7 @@ const EMPTY_ROLE = {
   can_manage_roles: false,
   can_view_audit_log: false,
   can_view_all_money: false,
+  can_manage_commercial: false,
   order: 100,
 }
 
@@ -72,6 +73,7 @@ export default function RolesSettings() {
       can_manage_roles: role.can_manage_roles,
       can_view_audit_log: role.can_view_audit_log,
       can_view_all_money: role.can_view_all_money,
+      can_manage_commercial: !!role.can_manage_commercial,
       order: role.order,
     })
     setFormError('')

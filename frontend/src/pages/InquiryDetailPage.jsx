@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowRight,
+  Briefcase,
   CheckCircle2,
   Clock,
   FileText,
@@ -22,6 +23,13 @@ import {
   REPORT_STATUS_STYLES,
   canWriteEngineering,
 } from '../lib/engineering'
+import {
+  PROPOSAL_STATUS_LABELS,
+  PROPOSAL_STATUS_STYLES,
+  canReadCommercial,
+  canWriteCommercial,
+  proposalTitle,
+} from '../lib/commercial'
 import {
   CONTRACT_LABELS,
   FINANCING_LABELS,
@@ -171,6 +179,7 @@ export default function InquiryDetailPage() {
   const [inquiry, setInquiry] = useState(null)
   const [members, setMembers] = useState([])
   const [engineering, setEngineering] = useState(null)
+  const [proposals, setProposals] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -236,6 +245,21 @@ export default function InquiryDetailPage() {
   }, [id])
 
   const canCreateEngineering = canWriteEngineering(user)
+  const canReadCom = canReadCommercial(user)
+  const canWriteCom = canWriteCommercial(user)
+
+  useEffect(() => {
+    if (!canReadCom) return undefined
+    let alive = true
+    fetchAll('/commercial/proposals/', { inquiry: id })
+      .then((rows) => {
+        if (alive) setProposals(rows)
+      })
+      .catch(() => {
+        if (alive) setProposals(null)
+      })
+    return () => { alive = false }
+  }, [id, canReadCom])
 
   async function runAssess(event) {
     event.preventDefault()
@@ -532,6 +556,54 @@ export default function InquiryDetailPage() {
                     <span>مهندس مسئول: {item.responsible_engineer_name || '—'}</span>
                     {item.latest_report_version && <span>آخرین نسخه: {faNum(item.latest_report_version)}</span>}
                     <span>به‌روزرسانی: {formatDateTime(item.updated_at)}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* DEV-07b: linked commercial proposals (read-only summary) */}
+      {proposals !== null && (
+        <section className="rounded-xl shadow-sm p-5 space-y-3" style={CARD_STYLE}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold flex items-center gap-2" style={{ color: 'var(--text)' }}>
+              <Briefcase size={17} aria-hidden="true" />
+              پیشنهادهای تجاری ({faNum(proposals.length)})
+            </h2>
+            {canWriteCom && (
+              <Link
+                to={`/commercial?new=1&inquiry=${inquiry.id}`}
+                className="ui-btn ui-btn-ghost min-h-9 py-1 px-3 text-xs"
+              >
+                <Plus size={14} aria-hidden="true" />
+                ایجاد پیشنهاد تجاری
+              </Link>
+            )}
+          </div>
+          {proposals.length === 0 ? (
+            <p className="text-xs rounded-lg p-4 text-center" style={{ background: 'var(--surface-alt)', color: 'var(--text-muted)' }}>
+              هنوز پیشنهاد تجاری برای این درخواست ثبت نشده است.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {proposals.map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/commercial/proposals/${item.id}`}
+                  className="rounded-lg p-3 block transition-colors hover:bg-[var(--surface-2)]"
+                  style={{ background: 'var(--surface-alt)', border: '1px solid var(--border)', textDecoration: 'none' }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-bold" style={{ color: 'var(--text)' }}>{proposalTitle(item)}</span>
+                    <span className={`ui-chip ${PROPOSAL_STATUS_STYLES[item.status] || ''}`}>
+                      {PROPOSAL_STATUS_LABELS[item.status] || item.status}
+                    </span>
+                  </div>
+                  <div className="text-[11px] mt-1.5 flex flex-wrap gap-x-3 gap-y-1" style={{ color: 'var(--text-muted)' }}>
+                    <span>نسخه‌ها: {faNum(item.versions_count || 0)}</span>
+                    <span>ایجاد: {formatDateTime(item.created_at)}</span>
                   </div>
                 </Link>
               ))}

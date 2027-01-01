@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  CalendarClock, ClipboardCheck, FolderKanban, Handshake, History, Layers, LayoutDashboard,
+  Briefcase, CalendarClock, ClipboardCheck, FolderKanban, Handshake, History, Layers, LayoutDashboard,
   ListChecks, LogOut, MapPin, Menu, Moon, Settings, ShieldCheck, Sun, Ticket, TrendingUp,
   UserCircle, Users, Wrench, X,
 } from 'lucide-react'
@@ -28,6 +28,7 @@ const ICONS = {
   sites: MapPin,
   programs: Layers,
   engineering: Wrench,
+  briefcase: Briefcase,
 }
 
 function BrandMark({ branding, size = 'md' }) {

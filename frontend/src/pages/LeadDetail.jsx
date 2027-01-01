@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Plus, Wrench } from 'lucide-react'
+import { Briefcase, Plus, Wrench } from 'lucide-react'
 import api from '../api/client'
 import { fetchAll } from '../lib/fetchAll'
 import { useAuth } from '../context/AuthContext'
@@ -10,6 +10,13 @@ import {
   REPORT_STATUS_STYLES,
   canWriteEngineering,
 } from '../lib/engineering'
+import {
+  PROPOSAL_STATUS_LABELS,
+  PROPOSAL_STATUS_STYLES,
+  canReadCommercial,
+  canWriteCommercial,
+  proposalTitle,
+} from '../lib/commercial'
 
 const STATUS_LABELS = {
   new: 'جدید',
@@ -67,6 +74,7 @@ export default function LeadDetail() {
   const [activities, setActivities] = useState([])
   const [sourceInquiry, setSourceInquiry] = useState(null)
   const [engineering, setEngineering] = useState(null)
+  const [proposals, setProposals] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -118,6 +126,21 @@ export default function LeadDetail() {
   }, [id])
 
   const canCreateEngineering = canWriteEngineering(user)
+  const canReadCom = canReadCommercial(user)
+  const canWriteCom = canWriteCommercial(user)
+
+  useEffect(() => {
+    if (!canReadCom) return undefined
+    let alive = true
+    fetchAll('/commercial/proposals/', { lead: id })
+      .then((rows) => {
+        if (alive) setProposals(rows)
+      })
+      .catch(() => {
+        if (alive) setProposals(null)
+      })
+    return () => { alive = false }
+  }, [id, canReadCom])
 
   async function handleAddActivity(e) {
     e.preventDefault()
@@ -345,6 +368,59 @@ export default function LeadDetail() {
                         <span className="text-[11px] text-slate-500 dark:text-slate-400">بدون گزارش</span>
                       )}
                     </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {proposals !== null && (
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
+            <div className="flex items-start justify-between gap-3 mb-4 flex-wrap">
+              <div>
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <Briefcase size={18} aria-hidden="true" />
+                  پیشنهادهای تجاری ({faNum(proposals.length)})
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  پیشنهادهای تجاری متصل به این سرنخ
+                </p>
+              </div>
+              {canWriteCom && (
+                <Link
+                  to={`/commercial?new=1&lead=${lead.id}`}
+                  className="ui-btn ui-btn-ghost min-h-9 py-1 px-3 text-xs"
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  ایجاد پیشنهاد تجاری
+                </Link>
+              )}
+            </div>
+            {proposals.length === 0 ? (
+              <p className="text-sm text-slate-500 dark:text-slate-400 text-center py-4">
+                هنوز پیشنهاد تجاری برای این سرنخ ثبت نشده است.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {proposals.map((item) => (
+                  <Link
+                    key={item.id}
+                    to={`/commercial/proposals/${item.id}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2.5 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">{proposalTitle(item)}</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        نسخه‌ها: {faNum(item.versions_count || 0)}
+                        {' · '}
+                        ایجاد: {formatDateTime(item.created_at)}
+                      </div>
+                    </div>
+                    <span className={`ui-chip ${PROPOSAL_STATUS_STYLES[item.status] || ''}`}>
+                      {PROPOSAL_STATUS_LABELS[item.status] || item.status}
+                    </span>
                   </Link>
                 ))}
               </div>

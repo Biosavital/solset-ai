@@ -4,10 +4,17 @@ import { useAuth } from '../context/AuthContext'
 
 /**
  * RoleGuard — client-side permission gate (UI convenience only; the backend
- * enforces every permission). Supports a single `permission`, `anyOf`, or
+ * enforces every permission). Supports a single `permission`, `anyOf`,
+ * `roleCodes` (role-code allow-list for capability-adjacent read roles), or
  * `superuserOnly`.
  */
-export default function RoleGuard({ children, permission, anyOf = [], superuserOnly = false }) {
+export default function RoleGuard({
+  children,
+  permission,
+  anyOf = [],
+  roleCodes = [],
+  superuserOnly = false,
+}) {
   const { user, loading } = useAuth()
 
   if (loading) {
@@ -25,6 +32,7 @@ export default function RoleGuard({ children, permission, anyOf = [], superuserO
   const perms = user.role_permissions || {}
   if (permission && perms[permission] === true) return children
   if (anyOf.length && anyOf.some((p) => perms[p] === true)) return children
+  if (roleCodes.length && roleCodes.includes(user.role_code)) return children
 
   return <AccessDenied />
 }
