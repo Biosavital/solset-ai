@@ -23,6 +23,7 @@ urlpatterns = [
     path('api/public/', include('apps.crm.public_urls')),
     path('api/', include('apps.projects.urls')),
     path('api/engineering/', include('apps.engineering.urls')),
+    path('api/commercial/', include('apps.commercial.urls')),
     path('api/portal/', include('apps.projects.portal_urls')),
 
     # JWT Auth

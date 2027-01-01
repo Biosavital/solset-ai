@@ -26,6 +26,7 @@ PERMISSION_FIELDS = (
     "can_manage_roles",
     "can_view_audit_log",
     "can_view_all_money",
+    "can_manage_commercial",
 )
 
 HOME_VIEW_CHOICES = [
@@ -60,6 +61,7 @@ GOV = {
     "can_view_audit_log",
 }
 EDIT = {"can_view_all_projects", "can_create_project", "can_edit_project"}
+COMMERCIAL = EDIT | {"can_manage_commercial"}
 MONEY = {"can_view_all_projects", "can_view_all_money"}
 BASE = {"can_view_all_projects"}
 PORTAL = {"can_view_all_projects"}
@@ -149,7 +151,7 @@ STANDARD_ROLES = [
     _role(
         "sales", "کارشناس فروش", "Sales",
         "مدیریت سرنخ‌ها و فرصت‌های فروش تا تبدیل به پروژه",
-        "crm", 14, EDIT,
+        "crm", 14, COMMERCIAL,
     ),
     _role(
         "other", "سایر", "Other",

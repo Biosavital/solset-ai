@@ -1,0 +1,19 @@
+$ manage.py test --verbosity=1
+Found 341 test(s).
+
+  WorkflowLog migration: 0 migrated, 0 already migrated
+System check identified no issues (0 silenced).
+Creating test database for alias 'default'...
+
+D:\solset-ir\source\backend\.venv\Lib\site-packages\django\core\handlers\base.py:61: UserWarning: No directory at: D:\solset-ir\source\backend\staticfiles\
+  mw_instance = middleware(adapted_handler)
+.....................................................................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 341 tests in 91.629s
+
+OK
+Destroying test database for alias 'default'...
+
+
+EXIT=0
+Elapsed=102.2s

@@ -54,6 +54,7 @@ class UserSerializer(serializers.ModelSerializer):
             'can_manage_roles': r.can_manage_roles,
             'can_view_audit_log': r.can_view_audit_log,
             'can_view_all_money': r.can_view_all_money,
+            'can_manage_commercial': r.can_manage_commercial,
         }
 
 
@@ -204,6 +205,7 @@ class RoleSerializer(serializers.ModelSerializer):
             'can_communicate_with_client', 'can_invite_client',
             'can_manage_users', 'can_manage_roles',
             'can_view_audit_log', 'can_view_all_money',
+            'can_manage_commercial',
             'is_system', 'order', 'user_count',
         ]
         read_only_fields = ['id', 'is_system', 'user_count']

@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     'apps.projects',
     'apps.workflow',
     'apps.engineering',
+    'apps.commercial',
 ]
 
 MIDDLEWARE = [

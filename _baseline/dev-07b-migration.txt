@@ -1,0 +1,45 @@
+$ manage.py migrate commercial 0001 --verbosity 1
+Operations to perform:
+  Target specific migration: 0001_initial, from commercial
+Running migrations:
+  Applying core.0011_role_can_manage_commercial... OK
+  Applying commercial.0001_initial... OK
+EXIT=0
+
+$ manage.py showmigrations commercial
+commercial
+ [X] 0001_initial
+EXIT=0
+
+$ manage.py migrate commercial zero --verbosity 1
+Operations to perform:
+  Unapply all migrations: commercial
+Running migrations:
+  Rendering model states... DONE
+  Unapplying commercial.0001_initial... OK
+EXIT=0
+
+$ manage.py showmigrations commercial
+commercial
+ [ ] 0001_initial
+EXIT=0
+
+$ manage.py migrate commercial 0001 --verbosity 1
+Operations to perform:
+  Target specific migration: 0001_initial, from commercial
+Running migrations:
+  Applying commercial.0001_initial... OK
+EXIT=0
+
+$ manage.py showmigrations commercial
+commercial
+ [X] 0001_initial
+EXIT=0
+
+$ manage.py check
+System check identified no issues (0 silenced).
+EXIT=0
+
+$ manage.py makemigrations --check --dry-run
+No changes detected
+EXIT=0

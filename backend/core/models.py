@@ -69,6 +69,7 @@ class Role(models.Model):
     can_manage_roles = models.BooleanField(default=False)
     can_view_audit_log = models.BooleanField(default=False)
     can_view_all_money = models.BooleanField(default=False)
+    can_manage_commercial = models.BooleanField(default=False)
 
     home_view = models.CharField(
         max_length=32, default='general',
