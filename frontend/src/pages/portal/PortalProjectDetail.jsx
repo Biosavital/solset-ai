@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import portalApi from '../../api/portalClient'
 import { usePortalBranding } from '../../hooks/usePortalBranding'
+import PortalDeliveryList from '../../components/portal/PortalDeliveryList'
 
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('fa-IR') : '—'
 const fmtDateTime = (d) => d ? new Date(d).toLocaleString('fa-IR') : '—'
@@ -88,6 +89,7 @@ export default function PortalProjectDetail() {
     { key: 'documents', label: `مدارک (${project.documents_client_count || 0})` },
     { key: 'tickets', label: 'تیکت‌ها' },
     { key: 'meetings', label: 'درخواست جلسه' },
+    { key: 'delivery', label: `تحویل (${project.delivery_count ?? '…'})` },
   ]
 
   return (
@@ -148,6 +150,7 @@ export default function PortalProjectDetail() {
         {tab === 'documents' && <DocumentsTab code={code} />}
         {tab === 'tickets' && <TicketsTab code={code} />}
         {tab === 'meetings' && <MeetingsTab code={code} />}
+        {tab === 'delivery' && <PortalDeliveryList code={code} />}
       </main>
     </div>
   )
